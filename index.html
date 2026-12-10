@@ -3,186 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>義達 Poker League · Operations</title>
-<meta name="description" content="義達魚池 Poker League · 2026 賽季年度排行榜與賽事資訊。">
+<title>義達魚池 · 會員登入</title>
 <meta name="theme-color" content="#070708">
-<meta property="og:title" content="♠ 義達 Poker League · 2026">
-<meta property="og:description" content="年度排行榜 · 賽事資訊。FISHPOOL ARENA。">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://fishpool-mpgc.com/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070708'/%3E%3Ctext x='50' y='74' font-size='64' text-anchor='middle' fill='%23e4c268'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070708'/%3E%3Ctext x='50' y='74' font-size='60' text-anchor='middle'%3E%F0%9F%90%9F%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:20px;
+    background:radial-gradient(1200px 600px at 50% -10%,#15150c 0%,#070708 60%);
+    color:#ececee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif}
+  .box{width:100%;max-width:360px;background:#141417;border:1px solid #26262b;border-radius:16px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .brand{text-align:center;font-size:30px;margin:0 0 2px}
+  .sub{text-align:center;color:#8a8a92;font-size:13px;margin-bottom:20px}
+  label{display:block;font-size:12px;color:#9a9aa2;margin:14px 0 6px}
+  input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #30303a;background:#0e0e11;color:#fff;font-size:16px}
+  input:focus{outline:none;border-color:#e4c268}
+  .btn{width:100%;margin-top:18px;padding:13px;border:none;border-radius:10px;background:#e4c268;color:#1a1400;font-weight:700;font-size:15px;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid #30303a;color:#cfcfd6;margin-top:10px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .msg{min-height:20px;margin-top:14px;font-size:13px;text-align:center;line-height:1.5}
+  .msg.err{color:#ff6b6b}.msg.ok{color:#5bd68a}
+  .hint{margin-top:18px;font-size:12px;color:#6a6a72;text-align:center;line-height:1.7}
+</style>
 </head>
 <body>
+  <div class="box" id="box">
+    <h1 class="brand">義達魚池 🐟</h1>
+    <div class="sub">會員登入</div>
 
-<div class="shell">
+    <label for="phone">手機號碼</label>
+    <input id="phone" inputmode="numeric" autocomplete="username" placeholder="例如 91234567">
 
-  <!-- ===== slim icon rail ===== -->
-  <aside class="rail">
-    <a class="brandmark" href="/" title="義達魚池 FISHPOOL ARENA">魚</a>
-    <div class="cat-toggle">
-      <a href="/" class="active" title="Poker"><span class="ci">♠</span>Poker</a>
-      <a href="/mj_scoreboard.html" title="麻雀 MJ"><span class="ci">🀄</span>MJ</a>
-    </div>
-    <div class="rail-sep"></div>
-    <nav class="rail-nav" id="nav">
-      <button data-view="dashboard" class="active" title="年度榜" aria-label="年度榜">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-      </button>
-      <!-- hidden from nav (reachable by direct URL only): 我的記錄(me) / 入分(input) / 造型間(outfit.html) -->
-      <a aria-label='MTT 賽事' href='/mtt-poster.html' title='MTT 賽事'>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h12v3a4 4 0 0 1-4 4h-4A4 4 0 0 1 6 7Z"/><path d="M9 11c0 3 .5 5 3 6M12 17v3M8 20h8"/></svg>
-      </a>
-      <a aria-label='計時器' href='/mtt-timer.html' title='計時器'>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
-      </a>
-    </nav>
-    <div class="rail-foot"><span class="live-dot" title="local prototype"></span></div>
-  </aside>
+    <label for="pw">密碼</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="密碼">
 
-  <!-- ===== main ===== -->
-  <div class="main">
+    <button class="btn" id="btnLogin">登入</button>
+    <button class="btn ghost" id="btnReg">第一次嚟 · 設定密碼</button>
 
-    <header class="topbar">
-      <div class="title-wrap">
-        <h1 id="pageTitle">年度排行榜</h1>
-        <div class="sub" id="pageSub">義達 2026 賽季 · 實時總覽</div>
-      </div>
-      <div class="top-right">
-        <div class="userchip" id="userchip"></div>
-      </div>
-    </header>
-
-    <!-- KPI pill strip -->
-    <div class="kpis" id="kpis"></div>
-
-    <main class="content">
-
-      <!-- ===== DASHBOARD ===== -->
-      <section class="view active" id="view-dashboard">
-
-        <!-- arena, framed as a card -->
-        <div class="card arena-card">
-          <div class="card-h">
-            <h3><span class="ti">⚔</span> 擂台 · 前十六名亂鬥</h3>
-          </div>
-          <div class="arena-wrap"><canvas id="arena" width="1200" height="112"></canvas></div>
-        </div>
-
-        <div class="grid2">
-          <!-- left: leaderboard -->
-          <div class="card">
-            <div class="card-h">
-              <h2><span class="ti">🏆</span> 年度排行榜</h2>
-              <div class="sm muted" id="dashMeta"></div>
-            </div>
-            <div class="toolbar">
-              <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input id="lbSearch" placeholder="搜尋玩家…"></div>
-              <select id="lbSort">
-                <option value="rank">按名次</option>
-                <option value="score">按積分</option>
-                <option value="winrate">按勝率</option>
-                <option value="games">按出賽數</option>
-              </select>
-            </div>
-            <div class="lb" id="leaderboard"></div>
-          </div>
-
-          <!-- right: trend + superlatives -->
-          <div class="rcol">
-            <div class="card" style="display:none"><!-- 走勢圖已收起：需要逐場數據先同新總分一致 -->
-              <div class="card-h"><h3><span class="ti">📈</span> 積分走勢 · Top 6 累計</h3>
-                <span class="muted sm">滑過睇數值</span></div>
-              <div class="chart-wrap" id="trendChart"></div>
-            </div>
-            <div class="card">
-              <div class="card-h"><h3><span class="ti">👑</span> 本季之最</h3></div>
-              <div class="tiles" id="dashTiles"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="view" id="view-me"></section>
-      <section class="view" id="view-input"></section>
-
-      <footer id="footer"></footer>
-    </main>
+    <div class="msg" id="msg"></div>
+    <div class="hint">第一次登記:輸入手機 + 設一個密碼。<br>唔記得密碼?搵管理員幫你重設。</div>
   </div>
-</div>
 
-<!-- ===== auth modal ===== -->
-<div class="modal-bg" id="authModal">
-  <div class="modal" style="position:relative">
-    <button class="closeX" id="authClose" aria-label="關閉">×</button>
-    <div class="tabs">
-      <button id="tabLogin" class="active">登入</button>
-      <button id="tabReg">註冊</button>
-    </div>
+  <script type="module">
+    import { auth, db, normPhone, phoneToEmail } from "./firebase-init.js";
+    import { createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    <form id="formLogin">
-      <h2>歡迎返嚟</h2>
-      <label class="fld"><span>Email</span><input type="email" id="loginEmail" required></label>
-      <label class="fld"><span>密碼</span><input type="password" id="loginPass" required></label>
-      <div id="loginMsg"></div>
-      <button class="btn primary" style="width:100%;margin-top:6px">登入</button>
-    </form>
+    const HOME = "/poker.html";
+    const $ = id => document.getElementById(id);
+    const setMsg = (t, cls) => { const m = $("msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
+    const busy = on => { ["btnLogin","btnReg","phone","pw"].forEach(id => $(id).disabled = on); };
 
-    <form id="formReg" style="display:none">
-      <h2>加入戰局</h2>
-      <label class="fld"><span>Email</span><input type="email" id="regEmail" required></label>
-      <label class="fld"><span>你係邊個玩家</span><select id="regPlayer" required></select></label>
-      <label class="fld"><span>顯示名（新玩家先填）</span><input id="regNewName" placeholder="只限上面揀「＋ 新玩家」"></label>
-      <label class="fld"><span>密碼</span><input type="password" id="regPass" required minlength="4"></label>
-      <div class="char-pick">
-        <span style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px">揀你嘅角色造型（之後可以喺「造型間」再換）</span>
-        <div class="char-stage"><canvas id="regPreview" width="112" height="112"></canvas></div>
-        <div id="regChar"></div>
-      </div>
-      <div id="regMsg"></div>
-      <button class="btn primary" style="width:100%;margin-top:6px">寄出驗證碼</button>
-    </form>
+    // Already signed in → skip login.
+    onAuthStateChanged(auth, u => { if (u) location.replace(HOME); });
 
-    <form id="formVerify" style="display:none">
-      <h2>驗證 Email</h2>
-      <p class="muted" style="font-size:13px">本地 prototype 唔會真發信 —— 驗證碼直接顯示喺下面。</p>
-      <div class="code-box" id="codeShow">------</div>
-      <label class="fld"><span>輸入驗證碼</span><input id="verifyInput" inputmode="numeric" maxlength="6" required></label>
-      <div id="verifyMsg"></div>
-      <button class="btn primary" style="width:100%">確認</button>
-    </form>
-  </div>
-</div>
+    async function login(){
+      const p = normPhone($("phone").value), pw = $("pw").value;
+      if (p.length < 6) return setMsg("請輸入有效手機號碼", "err");
+      if (!pw) return setMsg("請輸入密碼", "err");
+      busy(true); setMsg("登入中…");
+      try {
+        await signInWithEmailAndPassword(auth, phoneToEmail(p), pw);
+        location.replace(HOME);
+      } catch(e){
+        busy(false);
+        const c = e.code || "";
+        if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found"))
+          setMsg("手機或密碼錯誤。第一次嚟請撳「設定密碼」", "err");
+        else if (c.includes("too-many-requests")) setMsg("嘗試太多次,稍後再試", "err");
+        else setMsg("登入失敗:" + (e.message || c), "err");
+      }
+    }
 
-<script src="data.js"></script>
-<script src="character.js"></script>
-<script src="app.js"></script>
-<script>
-/* KPI pill strip + per-view page title — additive, reads LEAGUE_DATA, no app.js changes */
-(function(){
-  const D = window.LEAGUE_DATA || {players:[],nights:[]};
-  const P = D.players||[];
-  const maxScore = P.reduce((m,p)=>Math.max(m,p.score||0),0);
-  const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">${p}</svg>`;
-  const pills = [
-    [ic('<path d="M3 7h18M3 12h18M3 17h18"/>'),'玩家', P.length],
-    [ic('<path d="m12 3 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19l1-5.8L3.5 9.2l5.9-.9Z"/>'),'最高分', (maxScore).toLocaleString()],
-  ];
-  const el = document.getElementById('kpis');
-  if(el) el.innerHTML = pills.map(([i,k,v])=>
-    `<div class="kpi"><span class="ic">${i}</span><span class="kl">${k}</span><span class="kv">${v}</span></div>`).join('');
+    async function register(){
+      const p = normPhone($("phone").value), pw = $("pw").value;
+      if (p.length < 6) return setMsg("請輸入有效手機號碼", "err");
+      if (pw.length < 4) return setMsg("密碼至少 4 個字元", "err");
+      busy(true); setMsg("登記中…");
+      try {
+        const snap = await getDoc(doc(db, "allowlist", p));
+        if (!snap.exists()) { busy(false); return setMsg("呢個號碼未獲授權,請搵管理員登記", "err"); }
+        await createUserWithEmailAndPassword(auth, phoneToEmail(p), pw);
+        location.replace(HOME);
+      } catch(e){
+        busy(false);
+        const c = e.code || "";
+        if (c.includes("email-already-in-use")) setMsg("呢個號碼已登記過,請直接「登入」", "err");
+        else if (c.includes("weak-password")) setMsg("密碼太簡單,換一個", "err");
+        else if (c.includes("permission") || c.includes("unavailable")) setMsg("系統未就緒(白名單未設定),請搵管理員", "err");
+        else setMsg("登記失敗:" + (e.message || c), "err");
+      }
+    }
 
-  // per-view title
-  const titles = {dashboard:['年度排行榜','義達 2026 賽季 · 實時總覽'],
-    me:['我的記錄','個人走勢 · 勝率 · 對手比較'], input:['入分','今晚戰績 · admin 開放時段先可入分']};
-  document.getElementById('nav').addEventListener('click', e=>{
-    const b = e.target.closest('button[data-view]'); if(!b) return;
-    const t = titles[b.dataset.view]; if(!t) return;
-    document.getElementById('pageTitle').textContent = t[0];
-    document.getElementById('pageSub').textContent = t[1];
-  });
-})();
-</script>
-<script src="/poker-live.js"></script>
+    $("btnLogin").addEventListener("click", login);
+    $("btnReg").addEventListener("click", register);
+    $("pw").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+  </script>
 </body>
 </html>

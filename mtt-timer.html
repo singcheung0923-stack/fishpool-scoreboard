@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+<script>document.documentElement.style.visibility="hidden"</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>義達魚池盃 · 計時器</title>
@@ -52,14 +53,14 @@
 <body>
 <div class="shell">
   <aside class="rail">
-    <a class="brandmark" href="/" title="義達魚池 FISHPOOL ARENA">魚</a>
+    <a class="brandmark" href="/poker.html" title="義達魚池 FISHPOOL ARENA">魚</a>
     <div class="cat-toggle">
-      <a href="/" title="Poker"><span class="ci">♠</span>Poker</a>
+      <a href="/poker.html" title="Poker"><span class="ci">♠</span>Poker</a>
       <a href="/mj_scoreboard.html" title="麻雀 MJ"><span class="ci">🀄</span>MJ</a>
     </div>
     <div class="rail-sep"></div>
     <nav class="rail-nav">
-      <a href="/" aria-label="年度榜" title="年度榜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+      <a href="/poker.html" aria-label="年度榜" title="年度榜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
       <a href="/mtt-poster.html" aria-label="賽事資訊" title="賽事資訊"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6V7H9z"/><path d="M8.5 11h7M8.5 14.5h4.5"/></svg></a>
       <a href="/mtt-timer.html" class="active" aria-label="計時器" title="計時器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></a>
     </nav>
@@ -226,5 +227,6 @@
   setInterval(tick,250);
 })();
 </script>
+<script type="module" src="/guard.js"></script>
 </body>
 </html>

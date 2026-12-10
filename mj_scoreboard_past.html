@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
+<script>document.documentElement.style.visibility="hidden"</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>麻將盃 歷屆排行榜</title>
@@ -86,9 +87,9 @@
 <body>
 <div class="shell">
   <aside class="rail">
-    <a class="brandmark" href="/" title="義達魚池 FISHPOOL ARENA">魚</a>
+    <a class="brandmark" href="/poker.html" title="義達魚池 FISHPOOL ARENA">魚</a>
     <div class="cat-toggle">
-      <a href="/" title="Poker"><span class="ci">♠</span>Poker</a>
+      <a href="/poker.html" title="Poker"><span class="ci">♠</span>Poker</a>
       <a href="/mj_scoreboard.html" class="active" title="麻雀 MJ"><span class="ci">🀄</span>MJ</a>
     </div>
     <div class="rail-sep"></div>
@@ -224,5 +225,6 @@ document.getElementById("share").onclick=async()=>{
 };
 loadYear(current);
 </script>
+<script type="module" src="/guard.js"></script>
 </body>
 </html>
