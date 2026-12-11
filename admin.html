@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>義達魚池 · 白名單批量加（管理）</title>
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#070708;color:#ececee;padding:24px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif}
+  .wrap{max-width:560px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}.sub{color:#8a8a92;font-size:13px;margin-bottom:18px}
+  textarea{width:100%;height:260px;padding:12px;border-radius:10px;border:1px solid #30303a;
+    background:#0e0e11;color:#fff;font-size:13px;font-family:ui-monospace,Menlo,monospace;line-height:1.5}
+  .row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  button{padding:12px 18px;border:none;border-radius:10px;background:#e4c268;color:#1a1400;font-weight:700;font-size:14px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  .count{color:#9a9aa2;font-size:13px}
+  .log{margin-top:16px;padding:12px;border-radius:10px;background:#101014;border:1px solid #26262b;
+    font-size:13px;white-space:pre-wrap;min-height:40px;line-height:1.6}
+  .ok{color:#5bd68a}.err{color:#ff6b6b}
+  .note{margin-top:18px;font-size:12px;color:#6a6a72;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>白名單批量加 🐟</h1>
+  <div class="sub">貼上名單(每行一個,號碼喺最前,後面有名都冇問題)。只會存號碼,唔存名。</div>
+
+  <textarea id="input" placeholder="91234567, Marlon
+61234567
+98765432, Connie"></textarea>
+
+  <div class="row">
+    <button id="parseBtn">① 檢查名單</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="row">
+    <button id="importBtn" disabled>② 寫入白名單</button>
+  </div>
+
+  <div class="log" id="log">等緊你貼名單…</div>
+
+  <div class="note">
+    用法:先撳「檢查名單」睇吓抽到幾多個有效號碼,再撳「寫入白名單」。<br>
+    ⚠️ 要寫入成功,Firestore 規則要暫時開放寫入(見對話指示),寫完記得改返鎖實。
+  </div>
+</div>
+
+<script type="module">
+  import { db } from "./firebase-init.js";
+  import { doc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const $ = id => document.getElementById(id);
+  const log = (t, cls) => { const l = $("log"); l.textContent = t; l.className = "log " + (cls||""); };
+  let nums = [];
+
+  function parse(){
+    const raw = $("input").value.split(/\r?\n/);
+    const seen = new Set(); nums = []; let bad = 0;
+    for (const line of raw){
+      if (!line.trim()) continue;
+      let d = line.split(",")[0].replace(/\D/g, "");
+      if (d.length === 11 && d.startsWith("852")) d = d.slice(3);
+      if (d.length === 8 && "456789".includes(d[0])){
+        if (!seen.has(d)){ seen.add(d); nums.push(d); }
+      } else bad++;
+    }
+    $("count").textContent = `有效 ${nums.length} 個` + (bad ? ` · 跳過 ${bad} 個格式錯` : "");
+    $("importBtn").disabled = nums.length === 0;
+    log(nums.length ? `準備好寫入 ${nums.length} 個號碼。撳「寫入白名單」。` : "抽唔到有效號碼,檢查格式。",
+        nums.length ? "" : "err");
+  }
+
+  async function doImport(){
+    $("importBtn").disabled = true; $("parseBtn").disabled = true;
+    log(`寫入中… (${nums.length} 個)`);
+    try {
+      // Firestore batch max 500; we have far fewer, but chunk anyway to be safe.
+      for (let i = 0; i < nums.length; i += 400){
+        const batch = writeBatch(db);
+        nums.slice(i, i + 400).forEach(n => batch.set(doc(db, "allowlist", n), { allowed: true }));
+        await batch.commit();
+      }
+      log(`✅ 完成!已寫入 ${nums.length} 個號碼落白名單。\n而家去 Firestore 規則改返「寫入鎖實」,然後試登記。`, "ok");
+    } catch(e){
+      $("importBtn").disabled = false; $("parseBtn").disabled = false;
+      const c = e.code || e.message || "";
+      if (String(c).includes("permission"))
+        log("❌ 權限不足 —— Firestore 規則未開放寫入。請先暫時開放(見對話指示)再試。", "err");
+      else log("❌ 寫入失敗:" + c, "err");
+    }
+  }
+
+  $("parseBtn").addEventListener("click", parse);
+  $("importBtn").addEventListener("click", doImport);
+</script>
+</body>
+</html>
