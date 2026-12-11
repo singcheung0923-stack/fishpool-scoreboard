@@ -25,10 +25,12 @@
   .msg{min-height:20px;margin-top:14px;font-size:13px;text-align:center;line-height:1.5}
   .msg.err{color:#ff6b6b}.msg.ok{color:#5bd68a}
   .hint{margin-top:18px;font-size:12px;color:#6a6a72;text-align:center;line-height:1.7}
+  .hidden{display:none}
 </style>
 </head>
 <body>
-  <div class="box" id="box">
+  <!-- ===== login / register ===== -->
+  <div class="box" id="loginPanel">
     <h1 class="brand">義達魚池 🐟</h1>
     <div class="sub">會員登入</div>
 
@@ -45,29 +47,59 @@
     <div class="hint">第一次登記:輸入手機 + 設一個密碼。<br>唔記得密碼?搵管理員幫你重設。</div>
   </div>
 
+  <!-- ===== confirm your name ===== -->
+  <div class="box hidden" id="confirmPanel">
+    <h1 class="brand">歡迎 👋</h1>
+    <div class="sub">請確認你喺會內嘅名</div>
+
+    <label for="nameConfirm">你嘅名</label>
+    <input id="nameConfirm" autocomplete="name" placeholder="輸入你嘅名">
+
+    <button class="btn" id="btnSaveName">確認 · 入場</button>
+    <div class="msg" id="msg2"></div>
+    <div class="hint">呢個名會喺排行榜 / 你個人頁顯示,之後都可以再改。</div>
+  </div>
+
   <script type="module">
     import { auth, db, normPhone, phoneToEmail } from "./firebase-init.js";
     import { createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const HOME = "/poker.html";
     const $ = id => document.getElementById(id);
     const setMsg = (t, cls) => { const m = $("msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
+    const setMsg2 = (t, cls) => { const m = $("msg2"); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
     const busy = on => { ["btnLogin","btnReg","phone","pw"].forEach(id => $(id).disabled = on); };
 
-    // Already signed in → skip login.
-    onAuthStateChanged(auth, u => { if (u) location.replace(HOME); });
+    let routing = false;
+    // Decide where to send a signed-in user: has a confirmed profile -> home; otherwise confirm name first.
+    async function routeAfterAuth(user){
+      if (routing) return; routing = true;
+      try {
+        const prof = await getDoc(doc(db, "profiles", user.uid));
+        if (prof.exists()) { location.replace(HOME); return; }
+        const phone = (user.email || "").split("@")[0];
+        let name = "";
+        try { const r = await getDoc(doc(db, "roster", phone)); if (r.exists()) name = r.data().name || ""; } catch(e){}
+        showConfirm(name);
+      } finally { routing = false; }
+    }
+    function showConfirm(name){
+      $("loginPanel").classList.add("hidden");
+      $("confirmPanel").classList.remove("hidden");
+      $("nameConfirm").value = name || "";
+      $("nameConfirm").focus();
+    }
+    onAuthStateChanged(auth, u => { if (u) routeAfterAuth(u); });
 
     async function login(){
       const p = normPhone($("phone").value), pw = $("pw").value;
       if (p.length < 6) return setMsg("請輸入有效手機號碼", "err");
       if (!pw) return setMsg("請輸入密碼", "err");
       busy(true); setMsg("登入中…");
-      try {
-        await signInWithEmailAndPassword(auth, phoneToEmail(p), pw);
-        location.replace(HOME);
-      } catch(e){
+      try { await signInWithEmailAndPassword(auth, phoneToEmail(p), pw); /* onAuthStateChanged routes */ }
+      catch(e){
         busy(false);
         const c = e.code || "";
         if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found"))
@@ -85,8 +117,7 @@
       try {
         const snap = await getDoc(doc(db, "allowlist", p));
         if (!snap.exists()) { busy(false); return setMsg("呢個號碼未獲授權,請搵管理員登記", "err"); }
-        await createUserWithEmailAndPassword(auth, phoneToEmail(p), pw);
-        location.replace(HOME);
+        await createUserWithEmailAndPassword(auth, phoneToEmail(p), pw); /* onAuthStateChanged routes to confirm */
       } catch(e){
         busy(false);
         const c = e.code || "";
@@ -97,9 +128,27 @@
       }
     }
 
+    async function saveName(){
+      const user = auth.currentUser;
+      if (!user) { location.replace("/index.html"); return; }
+      const name = $("nameConfirm").value.trim();
+      if (!name) return setMsg2("請輸入你嘅名", "err");
+      $("btnSaveName").disabled = true; setMsg2("儲存中…");
+      try {
+        const phone = (user.email || "").split("@")[0];
+        await setDoc(doc(db, "profiles", user.uid), { phone, name, ts: Date.now() });
+        location.replace(HOME);
+      } catch(e){
+        $("btnSaveName").disabled = false;
+        setMsg2("儲存失敗:" + (e.code || e.message || ""), "err");
+      }
+    }
+
     $("btnLogin").addEventListener("click", login);
     $("btnReg").addEventListener("click", register);
+    $("btnSaveName").addEventListener("click", saveName);
     $("pw").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+    $("nameConfirm").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
   </script>
 </body>
 </html>

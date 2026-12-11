@@ -54,36 +54,41 @@
 
   const $ = id => document.getElementById(id);
   const log = (t, cls) => { const l = $("log"); l.textContent = t; l.className = "log " + (cls||""); };
-  let nums = [];
+  let entries = [];   // [{phone, name}]
 
   function parse(){
     const raw = $("input").value.split(/\r?\n/);
-    const seen = new Set(); nums = []; let bad = 0;
+    const seen = new Set(); entries = []; let bad = 0, named = 0;
     for (const line of raw){
       if (!line.trim()) continue;
-      let d = line.split(",")[0].replace(/\D/g, "");
+      const parts = line.split(",");
+      let d = parts[0].replace(/\D/g, "");
       if (d.length === 11 && d.startsWith("852")) d = d.slice(3);
+      const name = parts.slice(1).join(",").trim();
       if (d.length === 8 && "456789".includes(d[0])){
-        if (!seen.has(d)){ seen.add(d); nums.push(d); }
+        if (!seen.has(d)){ seen.add(d); entries.push({ phone: d, name }); if (name) named++; }
       } else bad++;
     }
-    $("count").textContent = `有效 ${nums.length} 個` + (bad ? ` · 跳過 ${bad} 個格式錯` : "");
-    $("importBtn").disabled = nums.length === 0;
-    log(nums.length ? `準備好寫入 ${nums.length} 個號碼。撳「寫入白名單」。` : "抽唔到有效號碼,檢查格式。",
-        nums.length ? "" : "err");
+    $("count").textContent = `有效 ${entries.length} 個` + (named ? ` · 有名 ${named} 個` : "") + (bad ? ` · 跳過 ${bad} 個格式錯` : "");
+    $("importBtn").disabled = entries.length === 0;
+    log(entries.length ? `準備好寫入 ${entries.length} 個號碼(連名 ${named} 個)。撳「寫入白名單」。` : "抽唔到有效號碼,檢查格式。",
+        entries.length ? "" : "err");
   }
 
   async function doImport(){
     $("importBtn").disabled = true; $("parseBtn").disabled = true;
-    log(`寫入中… (${nums.length} 個)`);
+    log(`寫入中… (${entries.length} 個)`);
     try {
-      // Firestore batch max 500; we have far fewer, but chunk anyway to be safe.
-      for (let i = 0; i < nums.length; i += 400){
+      // Firestore batch max 500 ops; each entry = up to 2 writes (allowlist + roster), so chunk by 200 entries.
+      for (let i = 0; i < entries.length; i += 200){
         const batch = writeBatch(db);
-        nums.slice(i, i + 400).forEach(n => batch.set(doc(db, "allowlist", n), { allowed: true }));
+        entries.slice(i, i + 200).forEach(({ phone, name }) => {
+          batch.set(doc(db, "allowlist", phone), { allowed: true });
+          if (name) batch.set(doc(db, "roster", phone), { name });
+        });
         await batch.commit();
       }
-      log(`✅ 完成!已寫入 ${nums.length} 個號碼落白名單。\n而家去 Firestore 規則改返「寫入鎖實」,然後試登記。`, "ok");
+      log(`✅ 完成!已寫入 ${entries.length} 個號碼(白名單 + 名冊)。\n而家去 Firestore 規則改返「寫入鎖實」,然後試登記。`, "ok");
     } catch(e){
       $("importBtn").disabled = false; $("parseBtn").disabled = false;
       const c = e.code || e.message || "";
