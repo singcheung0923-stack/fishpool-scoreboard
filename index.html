@@ -38,7 +38,7 @@
     <input id="phone" inputmode="numeric" autocomplete="username" placeholder="例如 91234567">
 
     <label for="pw">密碼</label>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="密碼">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="密碼" value="1234">
 
     <button class="btn" id="btnLogin">登入</button>
     <button class="btn ghost" id="btnReg">第一次嚟 · 設定密碼</button>
@@ -71,6 +71,8 @@
     const setMsg = (t, cls) => { const m = $("msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
     const setMsg2 = (t, cls) => { const m = $("msg2"); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
     const busy = on => { ["btnLogin","btnReg","phone","pw"].forEach(id => $(id).disabled = on); };
+    // Firebase email/password requires >=6 chars; pad short test passwords transparently so "1234" works.
+    const padPw = pw => pw.length >= 6 ? pw : (pw + "000000").slice(0, 6);
 
     let routing = false;
     // Decide where to send a signed-in user: has a confirmed profile -> home; otherwise confirm name first.
@@ -98,7 +100,7 @@
       if (p.length < 6) return setMsg("請輸入有效手機號碼", "err");
       if (!pw) return setMsg("請輸入密碼", "err");
       busy(true); setMsg("登入中…");
-      try { await signInWithEmailAndPassword(auth, phoneToEmail(p), pw); /* onAuthStateChanged routes */ }
+      try { await signInWithEmailAndPassword(auth, phoneToEmail(p), padPw(pw)); /* onAuthStateChanged routes */ }
       catch(e){
         busy(false);
         const c = e.code || "";
@@ -117,7 +119,7 @@
       try {
         const snap = await getDoc(doc(db, "allowlist", p));
         if (!snap.exists()) { busy(false); return setMsg("呢個號碼未獲授權,請搵管理員登記", "err"); }
-        await createUserWithEmailAndPassword(auth, phoneToEmail(p), pw); /* onAuthStateChanged routes to confirm */
+        await createUserWithEmailAndPassword(auth, phoneToEmail(p), padPw(pw)); /* onAuthStateChanged routes to confirm */
       } catch(e){
         busy(false);
         const c = e.code || "";
