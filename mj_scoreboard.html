@@ -151,6 +151,7 @@
       <div class="tabs">
         <button class="tab active" data-view="board">🏆 排行榜</button>
         <button class="tab" data-view="log">📜 牌局記錄</button>
+        <button class="tab" data-view="trend">📈 走勢圖</button>
       </div>
 
       <div class="card">
@@ -175,6 +176,7 @@
         <div id="champ"></div>
         <div id="board"></div>
         <div id="log" class="hide"></div>
+        <div id="trend" class="hide"></div>
         <div id="state" class="state">
           <div class="sk"><div><b></b></div><div><b></b><b class="s2"></b></div><div><b></b></div></div>
           <div class="sk"><div><b></b></div><div><b></b><b class="s2"></b></div><div><b></b></div></div>
@@ -190,6 +192,23 @@
   </div>
 </div>
 
+<style>
+  #trend .trendcap{font-size:12px;color:#8a8a92;text-align:center;margin:2px 0 8px}
+  #trend .trendwrap{overflow:hidden}
+  .trendsvg{width:100%;height:auto;display:block}
+  .trendsvg .gl{stroke:rgba(255,255,255,.07);stroke-width:1}
+  .trendsvg .zl{stroke:rgba(255,255,255,.22);stroke-width:1.2;stroke-dasharray:4 4}
+  .trendsvg .yl{fill:#8a8a92;font-size:13px;text-anchor:end;font-family:system-ui}
+  .trendsvg .xl{fill:#8a8a92;font-size:13px;font-family:system-ui}
+  .trendsvg .tl{transition:opacity .15s}
+  .trendsvg.dim .tl{opacity:.12}
+  .trendsvg.dim .tl.hot{opacity:1;stroke-width:3.4}
+  #trend .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;justify-content:center}
+  #trend .legend .lgi{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#cfcfd6;cursor:default}
+  #trend .legend .lgi i{width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}
+  #trend .legend .lgi b{font-weight:700}
+  #trend .legend .up{color:#5bd68a}#trend .legend .down{color:#ff6b6b}
+</style>
 <script src="/character.js"></script>
 <script>
 /* ---------- champion arena (歷屆冠軍小人仔) ----------
@@ -339,6 +358,62 @@ function renderLog(){
   }).join("");
 }
 
+const TREND_COLORS=["#e4c268","#5bd68a","#6aa9ff","#ff6b6b","#c08cff","#ffb86b","#4dd0e1","#f06292","#9ccc65","#ba68c8","#ff8a65","#4db6ac","#dce775","#7986cb","#a1887f","#90a4ae"];
+function renderTrend(){
+  const host=document.getElementById("trend");
+  if(!GAMES.length||!PLAYER_COLS.length){ host.innerHTML=`<div class="state">未有牌局數據</div>`; return; }
+  const N=GAMES.length;
+  // cumulative score per player across games (point 0 = season start at 0)
+  let series=PLAYER_COLS.map((nm,ci)=>{
+    let cum=0; const pts=[0];
+    for(let i=0;i<N;i++){ cum+=num(GAMES[i][ci+1]); pts.push(cum); }
+    return {nm, pts, final:cum, active:pts.some(v=>v!==0)};
+  }).filter(s=>s.active);
+  if(!series.length){ host.innerHTML=`<div class="state">未有牌局數據</div>`; return; }
+  series.sort((a,b)=>b.final-a.final);
+  series.forEach((s,i)=>s.color=TREND_COLORS[i%TREND_COLORS.length]);
+
+  let lo=0,hi=0; series.forEach(s=>s.pts.forEach(v=>{ if(v<lo)lo=v; if(v>hi)hi=v; }));
+  if(hi===lo)hi=lo+1; const pad=(hi-lo)*0.08||1; hi+=pad; lo-=pad;
+
+  const W=1000,H=440,mL=54,mR=14,mT=14,mB=32;
+  const px=i=> mL + (i/N)*(W-mL-mR);
+  const py=v=> mT + (1-(v-lo)/(hi-lo))*(H-mT-mB);
+
+  let grid=""; const ticks=5;
+  for(let k=0;k<=ticks;k++){ const v=lo+(hi-lo)*k/ticks, y=py(v);
+    grid+=`<line x1="${mL}" y1="${y.toFixed(1)}" x2="${W-mR}" y2="${y.toFixed(1)}" class="gl"/>`
+         +`<text x="${mL-8}" y="${(y+4).toFixed(1)}" class="yl">${Math.round(v)}</text>`; }
+  const zy=py(0);
+  const nLab=Math.min(6,N); let xlab="";
+  for(let k=0;k<nLab;k++){ const gi=Math.round((k/((nLab-1)||1))*(N-1)), x=px(gi+1);
+    const anchor=k===0?"start":k===nLab-1?"end":"middle";
+    xlab+=`<text x="${x.toFixed(1)}" y="${H-8}" class="xl" style="text-anchor:${anchor}">${esc((GAMES[gi][0]||"").trim())}</text>`; }
+
+  const paths=series.map((s,i)=>{
+    const d=s.pts.map((v,ix)=>`${ix?"L":"M"}${px(ix).toFixed(1)} ${py(v).toFixed(1)}`).join(" ");
+    return `<path d="${d}" class="tl" data-i="${i}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`
+         +`<circle cx="${px(N).toFixed(1)}" cy="${py(s.final).toFixed(1)}" r="3" fill="${s.color}" class="tl" data-i="${i}"/>`;
+  }).join("");
+  const legend=series.map((s,i)=>
+    `<span class="lgi" data-i="${i}"><i style="background:${s.color}"></i>${esc(s.nm)} <b class="${s.final>0?'up':s.final<0?'down':''}">${fmt(s.final)}</b></span>`).join("");
+
+  host.innerHTML=`<div class="trendcap">累計積分 · 每局變化（滑過名字睇單一走勢）</div>
+    <div class="trendwrap"><svg viewBox="0 0 ${W} ${H}" class="trendsvg">
+      ${grid}<line x1="${mL}" y1="${zy.toFixed(1)}" x2="${W-mR}" y2="${zy.toFixed(1)}" class="zl"/>
+      ${paths}${xlab}
+    </svg></div>
+    <div class="legend">${legend}</div>`;
+
+  const svg=host.querySelector(".trendsvg");
+  host.querySelectorAll(".lgi").forEach(el=>{
+    el.addEventListener("mouseenter",()=>{ const i=el.dataset.i; svg.classList.add("dim");
+      svg.querySelectorAll(".tl").forEach(p=>p.classList.toggle("hot",p.dataset.i===i)); });
+    el.addEventListener("mouseleave",()=>{ svg.classList.remove("dim");
+      svg.querySelectorAll(".tl").forEach(p=>p.classList.remove("hot")); });
+  });
+}
+
 function showEmpty(){
   document.getElementById("state").className="state hide";
   document.getElementById("champ").innerHTML="";
@@ -362,7 +437,7 @@ async function load(soft){
     renderStats();
     if(!GAMES.length){ showEmpty(); return; }         // season not started yet
     st.className="state hide";
-    renderChamp(); renderBoard(); renderLog();
+    renderChamp(); renderBoard(); renderLog(); renderTrend();
   }catch(e){
     if(!soft){ st.className="state err"; st.innerHTML="⚠️ 讀唔到分數。<br>請確認 Google Sheet 已設為「知道連結即可檢視」。"; }
   }
@@ -376,6 +451,7 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
   document.getElementById("champ").classList.toggle("hide",v!=="board");
   document.getElementById("toolbar").classList.toggle("hide",v!=="board");
   document.getElementById("log").classList.toggle("hide",v!=="log");
+  document.getElementById("trend").classList.toggle("hide",v!=="trend");
 });
 document.getElementById("search").addEventListener("input",renderBoard);
 document.getElementById("sort").addEventListener("change",renderBoard);
