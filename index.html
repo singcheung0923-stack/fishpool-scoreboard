@@ -112,7 +112,11 @@
           $("loginSub").textContent = nm ? (nm + " · 輸入密碼登入") : "輸入密碼登入";
           setMsg("msg",""); show("loginPanel"); $("pwL").focus();
         } else {
-          setMsg("msg",""); show("setupPanel"); $("name").focus();
+          // first time -> suggest the name we have on file (editable)
+          let sug = "";
+          try { const r = await getDoc(doc(db, "roster", p)); if (r.exists()) sug = r.data().name || ""; } catch(e){}
+          $("name").value = sug;
+          setMsg("msg",""); show("setupPanel"); $("name").focus(); $("name").select();
         }
       } catch(e){
         setMsg("msg","系統未就緒,請搵管理員(" + (e.code || e.message || "") + ")","err");
