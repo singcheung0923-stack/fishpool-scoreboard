@@ -52,7 +52,7 @@
     <input id="name" autocomplete="name" placeholder="例如 阿明">
 
     <label for="pw1">設定密碼</label>
-    <input id="pw1" type="password" autocomplete="new-password" placeholder="至少 4 個字">
+    <input id="pw1" type="password" autocomplete="new-password" placeholder="多過 6 位 · 英文+數字">
 
     <label for="pw2">再輸入一次密碼</label>
     <input id="pw2" type="password" autocomplete="new-password" placeholder="同上面一樣">
@@ -85,9 +85,9 @@
 
     const HOME = "/home.html";
     const $ = id => document.getElementById(id);
-    // Firebase requires >=6 char passwords; pad short ones transparently so "1234" works for testing.
-    const padPw = pw => pw.length >= 6 ? pw : (pw + "000000").slice(0, 6);
     const nameKey = s => s.trim().toLowerCase().replace(/\s+/g, " ");
+    // password rule: more than 6 chars, with English letters AND numbers
+    const pwOK = pw => pw.length > 6 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
     const setMsg = (el, t, cls) => { const m = $(el); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
     const show = panel => ["phonePanel","setupPanel","loginPanel"].forEach(id => $(id).classList.toggle("hidden", id !== panel));
 
@@ -128,7 +128,7 @@
       const name = $("name").value.trim();
       const pw = $("pw1").value, pw2 = $("pw2").value;
       if (!name) return setMsg("msgS","請輸入你嘅名","err");
-      if (pw.length < 4) return setMsg("msgS","密碼至少 4 個字元","err");
+      if (!pwOK(pw)) return setMsg("msgS","密碼要多過 6 位,而且要有英文字母同數字","err");
       if (pw !== pw2) return setMsg("msgS","兩次密碼唔一致,請再輸入","err");
       const key = nameKey(name);
       $("btnCreate").disabled = true; setMsg("msgS","建立緊…");
@@ -141,7 +141,7 @@
         if (!al.exists()) { setMsg("msgS","呢個號碼未獲授權","err"); return; }
         // 3) create the auth account (this signs them in)
         creating = true;
-        const cred = await createUserWithEmailAndPassword(auth, phoneToEmail(CURRENT), padPw(pw));
+        const cred = await createUserWithEmailAndPassword(auth, phoneToEmail(CURRENT), pw);
         const uid = cred.user.uid;
         // 4) write profile + reserve name + mark member set-up (atomic)
         const batch = writeBatch(db);
@@ -169,7 +169,7 @@
       const pw = $("pwL").value;
       if (!pw) return setMsg("msgL","請輸入密碼","err");
       $("btnLogin").disabled = true; setMsg("msgL","登入中…");
-      try { await signInWithEmailAndPassword(auth, phoneToEmail(CURRENT), padPw(pw)); location.replace(HOME); }
+      try { await signInWithEmailAndPassword(auth, phoneToEmail(CURRENT), pw); location.replace(HOME); }
       catch(e){
         $("btnLogin").disabled = false;
         const c = e.code || "";
