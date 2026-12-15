@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<script>document.documentElement.style.visibility="hidden"</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>義達魚池 · 主頁</title>
+<meta name="theme-color" content="#070708">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070708'/%3E%3Ctext x='50' y='74' font-size='60' text-anchor='middle'%3E%F0%9F%90%9F%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;padding:28px 18px 60px;
+    background:radial-gradient(1200px 600px at 50% -10%,#15150c 0%,#070708 60%);
+    color:#ececee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif}
+  .wrap{max-width:720px;margin:0 auto}
+  header{text-align:center;margin:10px 0 26px}
+  .crest{font-size:40px}
+  h1{font-size:26px;margin:6px 0 2px}
+  .who{color:#8a8a92;font-size:14px;min-height:20px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(max-width:460px){.grid{grid-template-columns:1fr}}
+  .tile{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:#ececee;
+    background:#141417;border:1px solid #26262b;border-radius:16px;padding:22px 20px;
+    box-shadow:0 14px 40px rgba(0,0,0,.4);transition:transform .12s,border-color .12s}
+  .tile:hover{transform:translateY(-2px);border-color:#e4c268}
+  .tile .ic{font-size:30px}
+  .tile b{font-size:17px;margin-top:6px}
+  .tile small{color:#8a8a92;font-size:12.5px}
+  .tile.soon{opacity:.5;cursor:default;pointer-events:none}
+  .tile.soon .tag{display:inline-block;margin-top:6px;font-size:11px;color:#9a9aa2;border:1px solid #30303a;border-radius:999px;padding:2px 9px}
+  .foot{text-align:center;margin-top:30px}
+  .logout{background:transparent;border:1px solid #30303a;color:#9a9aa2;border-radius:10px;padding:9px 18px;font-size:13px;cursor:pointer}
+  .logout:hover{border-color:#ff6b6b;color:#ff6b6b}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="crest">🐟</div>
+      <h1>義達魚池</h1>
+      <div class="who" id="who"></div>
+    </header>
+
+    <div class="grid">
+      <a class="tile" href="/poker.html">
+        <span class="ic">♠️</span><b>Poker 排行榜</b><small>年度積分榜 · 賽事</small>
+      </a>
+      <a class="tile" href="/mj_scoreboard.html">
+        <span class="ic">🀄</span><b>麻雀排行榜</b><small>2027 賽季 · 走勢圖</small>
+      </a>
+      <div class="tile soon">
+        <span class="ic">🎫</span><b>賽事報名</b><span class="tag">即將推出</span>
+      </div>
+    </div>
+
+    <div class="foot">
+      <button class="logout" id="logout">登出</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, db } from "./firebase-init.js";
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const reveal = () => { document.documentElement.style.visibility = ""; };
+
+    onAuthStateChanged(auth, async u => {
+      if (!u) { location.replace("/index.html"); return; }
+      reveal();
+      try {
+        const p = await getDoc(doc(db, "profiles", u.uid));
+        if (p.exists()) document.getElementById("who").textContent = "你好," + (p.data().name || "") + " 👋";
+      } catch(e){}
+    });
+
+    // safety net: never trap on a blank page
+    setTimeout(reveal, 8000);
+
+    document.getElementById("logout").onclick = () => signOut(auth).then(() => location.replace("/index.html"));
+  </script>
+</body>
+</html>

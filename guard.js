@@ -22,10 +22,17 @@ setTimeout(() => { if (!resolved) location.replace(LOGIN); }, 8000);
 
 function addLogout(){
   if (document.getElementById("fp-logout")) return;
+  const pill = "position:fixed;top:10px;z-index:99999;background:rgba(20,20,23,.85);color:#cfcfd6;border:1px solid #30303a;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;text-decoration:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)";
+  const home = document.createElement("a");
+  home.id = "fp-home";
+  home.textContent = "⌂ 主頁";
+  home.href = "/home.html";
+  home.style.cssText = pill + "right:72px";
+  document.body.appendChild(home);
   const b = document.createElement("button");
   b.id = "fp-logout";
   b.textContent = "登出";
-  b.style.cssText = "position:fixed;top:10px;right:12px;z-index:99999;background:rgba(20,20,23,.85);color:#cfcfd6;border:1px solid #30303a;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)";
+  b.style.cssText = pill + "right:12px";
   b.onclick = () => signOut(auth).then(() => location.replace(LOGIN));
   document.body.appendChild(b);
 }

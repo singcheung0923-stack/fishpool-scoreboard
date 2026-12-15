@@ -20,7 +20,7 @@
   input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #30303a;background:#0e0e11;color:#fff;font-size:16px}
   input:focus{outline:none;border-color:#e4c268}
   .btn{width:100%;margin-top:18px;padding:13px;border:none;border-radius:10px;background:#e4c268;color:#1a1400;font-weight:700;font-size:15px;cursor:pointer}
-  .btn.ghost{background:transparent;border:1px solid #30303a;color:#cfcfd6;margin-top:10px}
+  .btn.ghost{background:transparent;border:1px solid #30303a;color:#9a9aa2;margin-top:10px;font-weight:600;font-size:13px}
   .btn:disabled{opacity:.5;cursor:default}
   .msg{min-height:20px;margin-top:14px;font-size:13px;text-align:center;line-height:1.5}
   .msg.err{color:#ff6b6b}.msg.ok{color:#5bd68a}
@@ -29,128 +29,160 @@
 </style>
 </head>
 <body>
-  <!-- ===== login / register ===== -->
-  <div class="box" id="loginPanel">
+
+  <!-- ===== step 1 : phone ===== -->
+  <div class="box" id="phonePanel">
     <h1 class="brand">義達魚池 🐟</h1>
     <div class="sub">會員登入</div>
 
     <label for="phone">手機號碼</label>
     <input id="phone" inputmode="numeric" autocomplete="username" placeholder="例如 91234567">
 
-    <label for="pw">密碼</label>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="密碼" value="1234">
-
-    <button class="btn" id="btnLogin">登入</button>
-    <button class="btn ghost" id="btnReg">第一次嚟 · 設定密碼</button>
-
+    <button class="btn" id="btnContinue">繼續</button>
     <div class="msg" id="msg"></div>
-    <div class="hint">第一次登記:輸入手機 + 設一個密碼。<br>唔記得密碼?搵管理員幫你重設。</div>
+    <div class="hint">輸入你喺會嘅手機號碼即可。<br>只限管理員批准嘅號碼。</div>
   </div>
 
-  <!-- ===== confirm your name ===== -->
-  <div class="box hidden" id="confirmPanel">
-    <h1 class="brand">歡迎 👋</h1>
-    <div class="sub">請確認你喺會內嘅名</div>
+  <!-- ===== step 2a : first-time setup ===== -->
+  <div class="box hidden" id="setupPanel">
+    <h1 class="brand">第一次嚟 👋</h1>
+    <div class="sub">設定你嘅名同密碼</div>
 
-    <label for="nameConfirm">你嘅名</label>
-    <input id="nameConfirm" autocomplete="name" placeholder="輸入你嘅名">
+    <label for="name">你嘅名(排行榜顯示)</label>
+    <input id="name" autocomplete="name" placeholder="例如 阿明">
 
-    <button class="btn" id="btnSaveName">確認 · 入場</button>
-    <div class="msg" id="msg2"></div>
-    <div class="hint">呢個名會喺排行榜 / 你個人頁顯示,之後都可以再改。</div>
+    <label for="pw1">設定密碼</label>
+    <input id="pw1" type="password" autocomplete="new-password" placeholder="至少 4 個字">
+
+    <label for="pw2">再輸入一次密碼</label>
+    <input id="pw2" type="password" autocomplete="new-password" placeholder="同上面一樣">
+
+    <button class="btn" id="btnCreate">建立帳戶 · 入場</button>
+    <button class="btn ghost" id="btnBack1">← 換過個號碼</button>
+    <div class="msg" id="msgS"></div>
+  </div>
+
+  <!-- ===== step 2b : returning login ===== -->
+  <div class="box hidden" id="loginPanel">
+    <h1 class="brand">歡迎返嚟 👋</h1>
+    <div class="sub" id="loginSub">輸入密碼登入</div>
+
+    <label for="pwL">密碼</label>
+    <input id="pwL" type="password" autocomplete="current-password" placeholder="密碼">
+
+    <button class="btn" id="btnLogin">登入</button>
+    <button class="btn ghost" id="btnBack2">← 換過個號碼</button>
+    <div class="msg" id="msgL"></div>
+    <div class="hint">唔記得密碼?搵管理員幫你重設。</div>
   </div>
 
   <script type="module">
     import { auth, db, normPhone, phoneToEmail } from "./firebase-init.js";
     import { createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { doc, getDoc, writeBatch }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    const HOME = "/poker.html";
+    const HOME = "/home.html";
     const $ = id => document.getElementById(id);
-    const setMsg = (t, cls) => { const m = $("msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
-    const setMsg2 = (t, cls) => { const m = $("msg2"); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
-    const busy = on => { ["btnLogin","btnReg","phone","pw"].forEach(id => $(id).disabled = on); };
-    // Firebase email/password requires >=6 chars; pad short test passwords transparently so "1234" works.
+    // Firebase requires >=6 char passwords; pad short ones transparently so "1234" works for testing.
     const padPw = pw => pw.length >= 6 ? pw : (pw + "000000").slice(0, 6);
+    const nameKey = s => s.trim().toLowerCase().replace(/\s+/g, " ");
+    const setMsg = (el, t, cls) => { const m = $(el); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
+    const show = panel => ["phonePanel","setupPanel","loginPanel"].forEach(id => $(id).classList.toggle("hidden", id !== panel));
 
-    let routing = false;
-    // Decide where to send a signed-in user: has a confirmed profile -> home; otherwise confirm name first.
-    async function routeAfterAuth(user){
-      if (routing) return; routing = true;
+    let CURRENT = "";        // current normalized phone
+    let creating = false;    // true while we create an account (suppress auto-redirect until writes done)
+
+    // already signed in (returning session) -> straight to hub
+    onAuthStateChanged(auth, u => { if (u && !creating) location.replace(HOME); });
+
+    // ---- step 1: phone -> decide setup vs login ----
+    async function continuePhone(){
+      const p = normPhone($("phone").value);
+      if (p.length < 6) return setMsg("msg","請輸入有效手機號碼","err");
+      $("btnContinue").disabled = true; setMsg("msg","檢查緊…");
       try {
-        const prof = await getDoc(doc(db, "profiles", user.uid));
-        if (prof.exists()) { location.replace(HOME); return; }
-        const phone = (user.email || "").split("@")[0];
-        let name = "";
-        try { const r = await getDoc(doc(db, "roster", phone)); if (r.exists()) name = r.data().name || ""; } catch(e){}
-        showConfirm(name);
-      } finally { routing = false; }
-    }
-    function showConfirm(name){
-      $("loginPanel").classList.add("hidden");
-      $("confirmPanel").classList.remove("hidden");
-      $("nameConfirm").value = name || "";
-      $("nameConfirm").focus();
-    }
-    onAuthStateChanged(auth, u => { if (u) routeAfterAuth(u); });
-
-    async function login(){
-      const p = normPhone($("phone").value), pw = $("pw").value;
-      if (p.length < 6) return setMsg("請輸入有效手機號碼", "err");
-      if (!pw) return setMsg("請輸入密碼", "err");
-      busy(true); setMsg("登入中…");
-      try { await signInWithEmailAndPassword(auth, phoneToEmail(p), padPw(pw)); /* onAuthStateChanged routes */ }
-      catch(e){
-        busy(false);
-        const c = e.code || "";
-        if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found"))
-          setMsg("手機或密碼錯誤。第一次嚟請撳「設定密碼」", "err");
-        else if (c.includes("too-many-requests")) setMsg("嘗試太多次,稍後再試", "err");
-        else setMsg("登入失敗:" + (e.message || c), "err");
-      }
-    }
-
-    async function register(){
-      const p = normPhone($("phone").value), pw = $("pw").value;
-      if (p.length < 6) return setMsg("請輸入有效手機號碼", "err");
-      if (pw.length < 4) return setMsg("密碼至少 4 個字元", "err");
-      busy(true); setMsg("登記中…");
-      try {
-        const snap = await getDoc(doc(db, "allowlist", p));
-        if (!snap.exists()) { busy(false); return setMsg("呢個號碼未獲授權,請搵管理員登記", "err"); }
-        await createUserWithEmailAndPassword(auth, phoneToEmail(p), padPw(pw)); /* onAuthStateChanged routes to confirm */
+        const al = await getDoc(doc(db, "allowlist", p));
+        if (!al.exists()) { setMsg("msg","呢個號碼未獲授權,請搵管理員登記","err"); return; }
+        CURRENT = p;
+        const m = await getDoc(doc(db, "members", p));
+        if (m.exists() && m.data().setup) {
+          const nm = m.data().name || "";
+          $("loginSub").textContent = nm ? (nm + " · 輸入密碼登入") : "輸入密碼登入";
+          setMsg("msg",""); show("loginPanel"); $("pwL").focus();
+        } else {
+          setMsg("msg",""); show("setupPanel"); $("name").focus();
+        }
       } catch(e){
-        busy(false);
-        const c = e.code || "";
-        if (c.includes("email-already-in-use")) setMsg("呢個號碼已登記過,請直接「登入」", "err");
-        else if (c.includes("weak-password")) setMsg("密碼太簡單,換一個", "err");
-        else if (c.includes("permission") || c.includes("unavailable")) setMsg("系統未就緒(白名單未設定),請搵管理員", "err");
-        else setMsg("登記失敗:" + (e.message || c), "err");
-      }
+        setMsg("msg","系統未就緒,請搵管理員(" + (e.code || e.message || "") + ")","err");
+      } finally { $("btnContinue").disabled = false; }
     }
 
-    async function saveName(){
-      const user = auth.currentUser;
-      if (!user) { location.replace("/index.html"); return; }
-      const name = $("nameConfirm").value.trim();
-      if (!name) return setMsg2("請輸入你嘅名", "err");
-      $("btnSaveName").disabled = true; setMsg2("儲存中…");
+    // ---- step 2a: first-time setup ----
+    async function createAccount(){
+      const name = $("name").value.trim();
+      const pw = $("pw1").value, pw2 = $("pw2").value;
+      if (!name) return setMsg("msgS","請輸入你嘅名","err");
+      if (pw.length < 4) return setMsg("msgS","密碼至少 4 個字元","err");
+      if (pw !== pw2) return setMsg("msgS","兩次密碼唔一致,請再輸入","err");
+      const key = nameKey(name);
+      $("btnCreate").disabled = true; setMsg("msgS","建立緊…");
       try {
-        const phone = (user.email || "").split("@")[0];
-        await setDoc(doc(db, "profiles", user.uid), { phone, name, ts: Date.now() });
+        // 1) name must be unique
+        const nm = await getDoc(doc(db, "names", key));
+        if (nm.exists() && nm.data().phone !== CURRENT) { setMsg("msgS","呢個名已經有人用,換過一個","err"); return; }
+        // 2) still authorized
+        const al = await getDoc(doc(db, "allowlist", CURRENT));
+        if (!al.exists()) { setMsg("msgS","呢個號碼未獲授權","err"); return; }
+        // 3) create the auth account (this signs them in)
+        creating = true;
+        const cred = await createUserWithEmailAndPassword(auth, phoneToEmail(CURRENT), padPw(pw));
+        const uid = cred.user.uid;
+        // 4) write profile + reserve name + mark member set-up (atomic)
+        const batch = writeBatch(db);
+        batch.set(doc(db, "profiles", uid), { phone: CURRENT, name, ts: Date.now() });
+        batch.set(doc(db, "names", key), { phone: CURRENT, name });
+        batch.set(doc(db, "members", CURRENT), { setup: true, name, uid });
+        await batch.commit();
         location.replace(HOME);
       } catch(e){
-        $("btnSaveName").disabled = false;
-        setMsg2("儲存失敗:" + (e.code || e.message || ""), "err");
+        creating = false;
+        $("btnCreate").disabled = false;
+        const c = e.code || "";
+        if (c.includes("email-already-in-use")) {
+          setMsg("msgS","呢個號碼已設定過,幫你轉去密碼登入…","err");
+          setTimeout(() => { setMsg("msgL",""); $("pwL").value=""; show("loginPanel"); $("pwL").focus(); }, 1200);
+        }
+        else if (c.includes("weak-password")) setMsg("msgS","密碼太簡單,換一個","err");
+        else if (c.includes("permission")) setMsg("msgS","系統未就緒(規則未設定),請搵管理員","err");
+        else setMsg("msgS","建立失敗:" + (e.message || c),"err");
       }
     }
 
-    $("btnLogin").addEventListener("click", login);
-    $("btnReg").addEventListener("click", register);
-    $("btnSaveName").addEventListener("click", saveName);
-    $("pw").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
-    $("nameConfirm").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+    // ---- step 2b: returning login ----
+    async function loginReturning(){
+      const pw = $("pwL").value;
+      if (!pw) return setMsg("msgL","請輸入密碼","err");
+      $("btnLogin").disabled = true; setMsg("msgL","登入中…");
+      try { await signInWithEmailAndPassword(auth, phoneToEmail(CURRENT), padPw(pw)); location.replace(HOME); }
+      catch(e){
+        $("btnLogin").disabled = false;
+        const c = e.code || "";
+        if (c.includes("invalid-credential") || c.includes("wrong-password")) setMsg("msgL","密碼錯誤,請再試","err");
+        else if (c.includes("too-many-requests")) setMsg("msgL","嘗試太多次,稍後再試","err");
+        else setMsg("msgL","登入失敗:" + (e.message || c),"err");
+      }
+    }
+
+    $("btnContinue").onclick = continuePhone;
+    $("btnCreate").onclick = createAccount;
+    $("btnLogin").onclick = loginReturning;
+    $("btnBack1").onclick = () => { show("phonePanel"); setMsg("msg",""); };
+    $("btnBack2").onclick = () => { show("phonePanel"); setMsg("msg",""); };
+    $("phone").addEventListener("keydown", e => { if (e.key === "Enter") continuePhone(); });
+    $("pw2").addEventListener("keydown", e => { if (e.key === "Enter") createAccount(); });
+    $("pwL").addEventListener("keydown", e => { if (e.key === "Enter") loginReturning(); });
   </script>
 </body>
 </html>
