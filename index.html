@@ -51,6 +51,9 @@
     <label for="name">你嘅名(排行榜顯示)</label>
     <input id="name" autocomplete="name" placeholder="例如 阿明">
 
+    <label for="email">電郵(日後用嚟重設密碼)</label>
+    <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="example@email.com">
+
     <label for="pw1">設定密碼</label>
     <input id="pw1" type="password" autocomplete="new-password" placeholder="多過 6 位 · 英文+數字">
 
@@ -126,8 +129,10 @@
     // ---- step 2a: first-time setup ----
     async function createAccount(){
       const name = $("name").value.trim();
+      const email = $("email").value.trim();
       const pw = $("pw1").value, pw2 = $("pw2").value;
       if (!name) return setMsg("msgS","請輸入你嘅名","err");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setMsg("msgS","請輸入有效電郵(日後重設密碼要用)","err");
       if (!pwOK(pw)) return setMsg("msgS","密碼要多過 6 位,而且要有英文字母同數字","err");
       if (pw !== pw2) return setMsg("msgS","兩次密碼唔一致,請再輸入","err");
       const key = nameKey(name);
@@ -145,7 +150,7 @@
         const uid = cred.user.uid;
         // 4) write profile + reserve name + mark member set-up (atomic)
         const batch = writeBatch(db);
-        batch.set(doc(db, "profiles", uid), { phone: CURRENT, name, ts: Date.now() });
+        batch.set(doc(db, "profiles", uid), { phone: CURRENT, name, email, ts: Date.now() });
         batch.set(doc(db, "names", key), { phone: CURRENT, name });
         batch.set(doc(db, "members", CURRENT), { setup: true, name, uid });
         await batch.commit();
