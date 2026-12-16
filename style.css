@@ -43,9 +43,10 @@ button{font:inherit;cursor:pointer}
 .rail-sep{width:30px;height:1px;background:var(--ring);margin:2px 0 6px}
 @media(max-width:620px){.cat-toggle a{width:46px}}
 .rail-nav{display:flex;flex-direction:column;gap:6px;flex:1}
-.rail-nav :is(a,button){width:42px;height:42px;border-radius:12px;border:1px solid transparent;background:transparent;
-  color:var(--ink-2);display:grid;place-items:center;text-decoration:none}
-.rail-nav :is(a,button) svg{width:20px;height:20px}
+.rail-nav :is(a,button){width:54px;min-height:44px;border-radius:12px;border:1px solid transparent;background:transparent;
+  color:var(--ink-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 2px;text-decoration:none}
+.rail-nav :is(a,button) svg{width:19px;height:19px}
+.rail-nav .rl{font-size:9px;font-weight:800;letter-spacing:.2px;line-height:1;white-space:nowrap}
 .rail-nav :is(a,button):hover{background:var(--surface-2);color:var(--ink)}
 .rail-nav :is(a,button).active{background:#fff;color:#111;border-color:#fff}
 .rail-nav :is(a,button)[disabled]{opacity:.35;cursor:not-allowed}
@@ -136,6 +137,8 @@ label.fld span{display:block;font-size:12px;color:var(--muted);margin-bottom:5px
 .lb-score{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .avatar{width:24px;height:24px;border-radius:7px;flex:none;image-rendering:pixelated;
   background:var(--surface-3);border:1px solid var(--ring)}
+/* character pixel avatars hidden pending redesign (2026-12-16) */
+.avatar{display:none}
 .chip{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;background:var(--surface-3);color:var(--ink-2)}
 
 /* ===== stat tiles ===== */
