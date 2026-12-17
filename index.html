@@ -25,6 +25,7 @@
   .msg{min-height:20px;margin-top:14px;font-size:13px;text-align:center;line-height:1.5}
   .msg.err{color:#ff6b6b}.msg.ok{color:#5bd68a}
   .hint{margin-top:18px;font-size:12px;color:#6a6a72;text-align:center;line-height:1.7}
+  .hint a{color:#8ab4ff;text-decoration:underline;cursor:pointer}
   .hidden{display:none}
 </style>
 </head>
@@ -76,7 +77,7 @@
     <button class="btn" id="btnLogin">登入</button>
     <button class="btn ghost" id="btnBack2">← 換過個號碼</button>
     <div class="msg" id="msgL"></div>
-    <div class="hint">唔記得密碼?搵管理員幫你重設。</div>
+    <div class="hint">唔記得密碼?<a href="#" id="lnkForgot">寄重設連結去我登記嘅電郵</a></div>
   </div>
 
   <script type="module">
@@ -87,6 +88,7 @@
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const HOME = "/home.html";
+    const RESET_API = "https://fishpool-reset.singcheung0923.workers.dev";
     const $ = id => document.getElementById(id);
     const nameKey = s => s.trim().toLowerCase().replace(/\s+/g, " ");
     // password rule: more than 6 chars, with English letters AND numbers
@@ -184,9 +186,28 @@
       }
     }
 
+    // ---- forgot password: ask backend to email a reset link ----
+    async function forgotPw(e){
+      if (e) e.preventDefault();
+      if (!CURRENT) { setMsg("msgL","請先輸入手機號碼","err"); return; }
+      const lnk = $("lnkForgot"); if (lnk) lnk.style.pointerEvents = "none";
+      setMsg("msgL","寄緊重設連結…");
+      try {
+        await fetch(RESET_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: CURRENT }),
+        });
+      } catch(_){}
+      // generic message either way (don't reveal if the number is registered)
+      setMsg("msgL","如果呢個號碼有登記電郵,我哋已寄咗重設連結去你嘅電郵。請查收(連埋垃圾郵件匣)。","ok");
+      setTimeout(() => { if (lnk) lnk.style.pointerEvents = ""; }, 8000);
+    }
+
     $("btnContinue").onclick = continuePhone;
     $("btnCreate").onclick = createAccount;
     $("btnLogin").onclick = loginReturning;
+    $("lnkForgot").onclick = forgotPw;
     $("btnBack1").onclick = () => { show("phonePanel"); setMsg("msg",""); };
     $("btnBack2").onclick = () => { show("phonePanel"); setMsg("msg",""); };
     $("phone").addEventListener("keydown", e => { if (e.key === "Enter") continuePhone(); });
