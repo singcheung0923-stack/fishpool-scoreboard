@@ -6,14 +6,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>義達 Poker League · Operations</title>
-<meta name="description" content="義達魚池 Poker League · 2026 賽季年度排行榜與賽事資訊。">
+<meta name="description" content="義達魚池 Poker League · 2027 賽季年度排行榜與賽事資訊。">
 <meta name="theme-color" content="#070708">
-<meta property="og:title" content="♠ 義達 Poker League · 2026">
+<meta property="og:title" content="♠ 義達 Poker League · 2027">
 <meta property="og:description" content="年度排行榜 · 賽事資訊。FISHPOOL ARENA。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fishpool-mpgc.com/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070708'/%3E%3Ctext x='50' y='74' font-size='64' text-anchor='middle' fill='%23e4c268'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<style>
+.yearnav{display:flex;gap:8px;margin-top:10px}
+.yearnav a{font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;border:1px solid rgba(228,194,104,.35);color:#e4c268;text-decoration:none;opacity:.72}
+.yearnav a.on{background:#e4c268;color:#070708;opacity:1;border-color:#e4c268}
+.yearnav a:hover{opacity:1}
+</style>
 </head>
 <body>
 
@@ -39,7 +45,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="rl">計時器</span>
       </a>
     </nav>
-    <div class="rail-foot"><span class="live-dot" title="local prototype"></span></div>
+    <div class="rail-foot"><span class="live-dot" title="即時讀取 2027 Google Sheet"></span></div>
   </aside>
 
   <!-- ===== main ===== -->
@@ -48,7 +54,11 @@
     <header class="topbar">
       <div class="title-wrap">
         <h1 id="pageTitle">年度排行榜</h1>
-        <div class="sub" id="pageSub">義達 2026 賽季 · 實時總覽</div>
+        <div class="sub" id="pageSub">義達 2027 賽季 · 實時總覽</div>
+        <div class="yearnav">
+          <a href="/poker.html" class="on">2027 本年</a>
+          <a href="/poker_past.html">2026 往年</a>
+        </div>
       </div>
       <div class="top-right">
         <div class="userchip" id="userchip"></div>
@@ -148,7 +158,7 @@
   </div>
 </div>
 
-<script src="data.js"></script>
+<script src="poker-2027.js"></script>
 <script src="character.js"></script>
 <script src="app.js"></script>
 <script>
@@ -167,7 +177,7 @@
     `<div class="kpi"><span class="ic">${i}</span><span class="kl">${k}</span><span class="kv">${v}</span></div>`).join('');
 
   // per-view title
-  const titles = {dashboard:['年度排行榜','義達 2026 賽季 · 實時總覽'],
+  const titles = {dashboard:['年度排行榜','義達 2027 賽季 · 實時總覽'],
     me:['我的記錄','個人走勢 · 勝率 · 對手比較'], input:['入分','今晚戰績 · admin 開放時段先可入分']};
   document.getElementById('nav').addEventListener('click', e=>{
     const b = e.target.closest('button[data-view]'); if(!b) return;

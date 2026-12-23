@@ -159,7 +159,7 @@ function setView(v){
 let lbSort='rank', lbQuery='';
 function renderDashboard(){
   $('#dashMeta').textContent =
-    `${DATA.players.length} 位玩家 · ${DATA.nights.length} 場 · 數據由 ${DATA.source||'xlsx'} 匯入（${DATA.generated||''}）`;
+    `${DATA.players.length} 位玩家${DATA.nights.length?` · ${DATA.nights.length} 場`:''} · 數據由 ${DATA.source||'xlsx'} 匯入（${DATA.generated||''}）`;
   renderLeaderboard();
   renderDashTiles();
   renderTrend();

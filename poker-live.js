@@ -8,7 +8,7 @@
   // only run on the poker dashboard
   if (!document.getElementById("leaderboard")) return;
 
-  var SHEET_ID = "1EA6aCyculxzbCvsoluz5vYtrGIvp6flRKWXNuaEjm-s";
+  var SHEET_ID = "18ZemIqhbCTMDhgGf5fSqqytKmnB8Kg3RKFvN9tVPUlQ"; // 義達POKER積分排行2027
   var TAB = "Summary";
   var REFRESH_MS = 90000;
   var csvUrl = function () {
