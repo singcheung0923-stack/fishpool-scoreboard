@@ -64,23 +64,31 @@
   </div>
 
   <script>
-    // Placeholder game data — ready to be connected to Grok's Google Sheet or Firestore
     const UPCOMING_GAME = {
-      title: "義達 Poker 牌局",
-      date: "待定（Grok 更新）",
-      time: "20:00",
-      location: "義達魚池",
-      buyin: "待定",
-      notes: ""
+      title: "Poker Night 10",
+      date: "Dec 29 (Tue)",
+      time: "07:30PM - 11:30PM",
+      location: "紅磡義達工業大廈4樓B20 PW 6366",
+      fee: "$60",
+      blinds: "$2 / $4",
+      buyin: "$800",
+      seats: 6,
+      players: ["Sing", "龍", "財"]
     };
+
+    const seatList = Array.from({ length: UPCOMING_GAME.seats }, (_, i) =>
+      `${i + 1}. ${UPCOMING_GAME.players[i] || "—"}`
+    ).join("<br>");
 
     const rowsHtml = [
       ["牌局", UPCOMING_GAME.title],
       ["日期", UPCOMING_GAME.date],
       ["時間", UPCOMING_GAME.time],
       ["地點", UPCOMING_GAME.location],
+      ["Fee", UPCOMING_GAME.fee],
+      ["Blinds", UPCOMING_GAME.blinds],
       ["Buy-in", UPCOMING_GAME.buyin],
-      ...(UPCOMING_GAME.notes ? [["備註", UPCOMING_GAME.notes]] : [])
+      ["報名名單", seatList]
     ].map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
 
     document.getElementById("gTitle").textContent = UPCOMING_GAME.title;
