@@ -167,6 +167,7 @@ function renderDashboard(){
 function sortedPlayers(){
   let a=DATA.players.slice();
   if(lbQuery){ const q=lbQuery.toLowerCase(); a=a.filter(p=>p.name.toLowerCase().includes(q)); }
+  if (window.POKER_SIMPLE_2027) return a.sort((x,y)=>y.score-x.score);
   const cmp={rank:(x,y)=>x.rank-y.rank, score:(x,y)=>y.score-x.score,
              winrate:(x,y)=>y.winrate-x.winrate, games:(x,y)=>y.games-x.games}[lbSort];
   return a.sort(cmp);
