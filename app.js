@@ -176,6 +176,17 @@ function renderLeaderboard(){
   const max=Math.max(1,...DATA.players.map(p=>Math.abs(p.score)));
   const mine = me() && me().name;
   $('#leaderboard').innerHTML = list.map(p=>{
+    if (window.POKER_SIMPLE_2027) {
+      return `<div class="lb-row r${p.rank} ${p.name===mine?'me':''}">
+      <div class="lb-rank">${p.rank}</div>
+      <div>
+        <div class="lb-name"><span class="avatar" data-av="${esc(p.name)}"></span>${esc(p.name)}
+          ${p.name===mine?'<span class="chip">你</span>':''}</div>
+        <div class="lb-meta">${p.games} 場 · 勝率 ${pct(p.winrate)}</div>
+      </div>
+      <div style="text-align:right"></div>
+    </div>`;
+    }
     const w=Math.max(4, Math.abs(p.score)/max*100);
     return `<div class="lb-row r${p.rank} ${p.name===mine?'me':''}">
       <div class="lb-rank">${p.rank}</div>

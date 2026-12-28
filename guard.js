@@ -1,15 +1,35 @@
 // Page guard — put on every members-only page.
 // The page is kept hidden (inline style in <head>) until we confirm a signed-in user;
 // no user -> bounce to the login page.
-import { auth } from "./firebase-init.js";
+import { auth, db } from "./firebase-init.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const LOGIN = "/index.html";
 let resolved = false;
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   resolved = true;
   if (user) {
+    let isAdmin = false;
+    try {
+      const p = await getDoc(doc(db, "profiles", user.uid));
+      if (p.exists()) {
+        const d = p.data();
+        isAdmin = d.isAdmin === true || (d.name || "").trim().toLowerCase() === "sing";
+      }
+    } catch (_) {}
+
+    const path = location.pathname;
+    if ((path.endsWith("mtt-poster.html") || path.endsWith("mtt-timer.html")) && !isAdmin) {
+      location.replace("/home.html");
+      return;
+    }
+
+    if (isAdmin) {
+      document.querySelectorAll(".admin-only").forEach(el => { el.style.display = ""; });
+    }
+
     document.documentElement.style.visibility = "";   // reveal
     addLogout();
   } else {

@@ -52,8 +52,14 @@
     <label for="name">你嘅名(排行榜顯示)</label>
     <input id="name" autocomplete="name" placeholder="例如 阿明">
 
-    <label for="email">電郵(日後用嚟重設密碼)</label>
-    <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="example@email.com">
+    <label for="email">電郵(須驗證 · 日後用嚟重設密碼)</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="example@email.com" style="flex:1">
+      <button type="button" class="btn ghost" id="btnSendCode" style="width:auto;margin-top:0;padding:12px 12px;white-space:nowrap">寄出驗證碼</button>
+    </div>
+
+    <label for="verifyCode">電郵驗證碼</label>
+    <input id="verifyCode" inputmode="numeric" maxlength="6" placeholder="6 位數驗證碼">
 
     <label for="pw1">設定密碼</label>
     <input id="pw1" type="password" autocomplete="new-password" placeholder="多過 6 位 · 英文+數字">
@@ -128,33 +134,79 @@
       } finally { $("btnContinue").disabled = false; }
     }
 
+    // ---- step 2a: send email verification code ----
+    async function sendVerifyCode(){
+      const email = $("email").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setMsg("msgS","請先輸入有效電郵","err");
+      if (!CURRENT) return setMsg("msgS","請先輸入手機號碼","err");
+      const btn = $("btnSendCode");
+      btn.disabled = true; setMsg("msgS","寄緊驗證碼…");
+      try {
+        const res = await fetch(RESET_API + "/send-verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: CURRENT, email }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          btn.disabled = false;
+          return setMsg("msgS","寄送失敗(" + (data.error || res.status) + ")","err");
+        }
+        setMsg("msgS","驗證碼已寄去 " + email + "，請查收(連埋垃圾郵件匣)","ok");
+        let left = 30;
+        btn.textContent = left + "s";
+        const t = setInterval(() => {
+          left--;
+          if (left <= 0) { clearInterval(t); btn.disabled = false; btn.textContent = "寄出驗證碼"; }
+          else btn.textContent = left + "s";
+        }, 1000);
+      } catch(e){
+        btn.disabled = false;
+        setMsg("msgS","系統錯誤,請稍後再試","err");
+      }
+    }
+
     // ---- step 2a: first-time setup ----
     async function createAccount(){
       const name = $("name").value.trim();
       const email = $("email").value.trim();
+      const code = $("verifyCode").value.trim();
       const pw = $("pw1").value, pw2 = $("pw2").value;
       if (!name) return setMsg("msgS","請輸入你嘅名","err");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setMsg("msgS","請輸入有效電郵(日後重設密碼要用)","err");
+      if (!/^\d{6}$/.test(code)) return setMsg("msgS","請輸入 6 位數電郵驗證碼","err");
       if (!pwOK(pw)) return setMsg("msgS","密碼要多過 6 位,而且要有英文字母同數字","err");
       if (pw !== pw2) return setMsg("msgS","兩次密碼唔一致,請再輸入","err");
       const key = nameKey(name);
-      $("btnCreate").disabled = true; setMsg("msgS","建立緊…");
+      $("btnCreate").disabled = true; setMsg("msgS","驗證電郵緊…");
       try {
+        // 0) verify email code first
+        const vRes = await fetch(RESET_API + "/check-verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: CURRENT, email, code }),
+        });
+        const vData = await vRes.json().catch(() => ({}));
+        if (!vRes.ok || !vData.ok) {
+          $("btnCreate").disabled = false;
+          return setMsg("msgS","驗證碼唔啱或已過期,請重新寄出","err");
+        }
+        setMsg("msgS","建立緊…");
         // 1) name must be unique
         const nm = await getDoc(doc(db, "names", key));
-        if (nm.exists() && nm.data().phone !== CURRENT) { setMsg("msgS","呢個名已經有人用,換過一個","err"); return; }
+        if (nm.exists() && nm.data().phone !== CURRENT) { setMsg("msgS","呢個名已經有人用,換過一個","err"); $("btnCreate").disabled = false; return; }
         // 2) still authorized
         const al = await getDoc(doc(db, "allowlist", CURRENT));
-        if (!al.exists()) { setMsg("msgS","呢個號碼未獲授權","err"); return; }
+        if (!al.exists()) { setMsg("msgS","呢個號碼未獲授權","err"); $("btnCreate").disabled = false; return; }
         // 3) create the auth account (this signs them in)
         creating = true;
         const cred = await createUserWithEmailAndPassword(auth, phoneToEmail(CURRENT), pw);
         const uid = cred.user.uid;
         // 4) write profile + reserve name + mark member set-up (atomic)
         const batch = writeBatch(db);
-        batch.set(doc(db, "profiles", uid), { phone: CURRENT, name, email, ts: Date.now() });
+        batch.set(doc(db, "profiles", uid), { phone: CURRENT, name, email, emailVerified: true, ts: Date.now() });
         batch.set(doc(db, "names", key), { phone: CURRENT, name });
-        batch.set(doc(db, "members", CURRENT), { setup: true, name, uid });
+        batch.set(doc(db, "members", CURRENT), { setup: true, name, uid, emailVerified: true });
         await batch.commit();
         location.replace(HOME);
       } catch(e){
@@ -205,6 +257,7 @@
     }
 
     $("btnContinue").onclick = continuePhone;
+    $("btnSendCode").onclick = sendVerifyCode;
     $("btnCreate").onclick = createAccount;
     $("btnLogin").onclick = loginReturning;
     $("lnkForgot").onclick = forgotPw;

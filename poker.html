@@ -38,10 +38,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="rl">年度榜</span>
       </button>
       <!-- hidden from nav (reachable by direct URL only): 我的記錄(me) / 入分(input) / 造型間(outfit.html) -->
-      <a aria-label='MTT 賽事' href='/mtt-poster.html' title='MTT 賽事'>
+      <a class="admin-only" style="display:none" aria-label='MTT 賽事' href='/mtt-poster.html' title='MTT 賽事'>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h12v3a4 4 0 0 1-4 4h-4A4 4 0 0 1 6 7Z"/><path d="M9 11c0 3 .5 5 3 6M12 17v3M8 20h8"/></svg><span class="rl">賽事</span>
       </a>
-      <a aria-label='計時器' href='/mtt-timer.html' title='計時器'>
+      <a class="admin-only" style="display:none" aria-label='計時器' href='/mtt-timer.html' title='計時器'>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="rl">計時器</span>
       </a>
     </nav>
@@ -66,14 +66,14 @@
     </header>
 
     <!-- KPI pill strip -->
-    <div class="kpis" id="kpis"></div>
+    <div class="kpis" id="kpis" style="display:none"></div>
 
     <main class="content">
 
       <!-- ===== DASHBOARD ===== -->
       <section class="view active" id="view-dashboard">
 
-        <div class="grid2">
+        <div class="grid2" style="grid-template-columns:1fr">
           <!-- left: leaderboard -->
           <div class="card">
             <div class="card-h">
@@ -84,7 +84,6 @@
               <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><input id="lbSearch" placeholder="搜尋玩家…"></div>
               <select id="lbSort">
                 <option value="rank">按名次</option>
-                <option value="score">按積分</option>
                 <option value="winrate">按勝率</option>
                 <option value="games">按出賽數</option>
               </select>
@@ -93,7 +92,7 @@
           </div>
 
           <!-- right: trend + superlatives -->
-          <div class="rcol">
+          <div class="rcol" style="display:none">
             <div class="card" style="display:none"><!-- 走勢圖已收起：需要逐場數據先同新總分一致 -->
               <div class="card-h"><h3><span class="ti">📈</span> 積分走勢 · Top 6 累計</h3>
                 <span class="muted sm">滑過睇數值</span></div>
@@ -160,6 +159,7 @@
 
 <script src="poker-2027.js"></script>
 <script src="character.js"></script>
+<script>window.POKER_SIMPLE_2027 = true;</script>
 <script src="app.js"></script>
 <script>
 /* KPI pill strip + per-view page title — additive, reads LEAGUE_DATA, no app.js changes */
