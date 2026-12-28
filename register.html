@@ -27,6 +27,7 @@
   .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .btn{padding:13px 14px;border:none;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;transition:opacity .12s}
   .btn:hover{opacity:.9}
+  .btn:disabled{opacity:.45;cursor:default}
   .btn.confirm{background:#e4c268;color:#1a1400}
   .btn.cancel{background:transparent;border:1px solid #30303a;color:#cfcfd6}
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;padding:20px;z-index:100000}
@@ -42,11 +43,11 @@
 
   <div class="card">
     <div class="crest">♠️</div>
-    <h1 id="gTitle">義達 Poker 牌局</h1>
+    <h1 id="gTitle">Poker Night 10</h1>
     <div class="who" id="who"></div>
     <div class="q">你會唔會參加今次 Poker 牌局？</div>
 
-    <div class="details" id="gameDetails"></div>
+    <div class="details" id="gameDetails">載入緊牌局資料…</div>
 
     <div class="actions">
       <button class="btn cancel" id="btnCancel">取消 / 唔參加</button>
@@ -63,48 +64,106 @@
     </div>
   </div>
 
-  <script>
-    const UPCOMING_GAME = {
-      title: "Poker Night 10",
-      date: "Dec 29 (Tue)",
-      time: "07:30PM - 11:30PM",
-      location: "紅磡義達工業大廈4樓B20 PW 6366",
-      fee: "$60",
-      blinds: "$2 / $4",
-      buyin: "$800",
-      seats: 6,
-      players: ["Sing", "龍", "財"]
-    };
+  <script type="module">
+    import { auth, db } from "./firebase-init.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    const seatList = Array.from({ length: UPCOMING_GAME.seats }, (_, i) =>
-      `${i + 1}. ${UPCOMING_GAME.players[i] || "—"}`
-    ).join("<br>");
+    const API = "https://fishpool-reset.singcheung0923.workers.dev";
+    let myName = "";
+    let myPhone = "";
+    let currentGame = null;
 
-    const rowsHtml = [
-      ["牌局", UPCOMING_GAME.title],
-      ["日期", UPCOMING_GAME.date],
-      ["時間", UPCOMING_GAME.time],
-      ["地點", UPCOMING_GAME.location],
-      ["Fee", UPCOMING_GAME.fee],
-      ["Blinds", UPCOMING_GAME.blinds],
-      ["Buy-in", UPCOMING_GAME.buyin],
-      ["報名名單", seatList]
-    ].map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+    function renderGame(g) {
+      currentGame = g;
+      document.getElementById("gTitle").textContent = g.title;
+      const seatList = Array.from({ length: g.maxPlayers || 10 }, (_, i) =>
+        `${i + 1}. ${(g.players && g.players[i]) || "—"}`
+      ).join("<br>");
 
-    document.getElementById("gTitle").textContent = UPCOMING_GAME.title;
-    document.getElementById("gameDetails").innerHTML = rowsHtml;
+      const html = [
+        ["牌局", g.title],
+        ["日期", g.date],
+        ["時間", g.time],
+        ["地點", g.location],
+        ["Fee", g.fee],
+        ["Blinds", g.blinds],
+        ["Buy-in", g.buyin],
+        [`報名名單 (${(g.players || []).length}/${g.maxPlayers || 10})`, seatList]
+      ].map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+
+      document.getElementById("gameDetails").innerHTML = html;
+
+      const btnConfirm = document.getElementById("btnConfirm");
+      if (myName && g.players && g.players.includes(myName)) {
+        btnConfirm.textContent = "已報名 ✓";
+      } else if (g.players && g.players.length >= (g.maxPlayers || 10)) {
+        btnConfirm.textContent = "已滿座 (10/10)";
+        btnConfirm.disabled = true;
+      } else {
+        btnConfirm.textContent = "確認參加";
+        btnConfirm.disabled = false;
+      }
+      return html;
+    }
+
+    async function loadGame() {
+      try {
+        const res = await fetch(API + "/game");
+        const data = await res.json();
+        if (data && data.game) renderGame(data.game);
+      } catch (_) {}
+    }
+
+    loadGame();
+
+    onAuthStateChanged(auth, async u => {
+      if (!u) return;
+      try {
+        const p = await getDoc(doc(db, "profiles", u.uid));
+        if (p.exists()) {
+          myName = p.data().name || "";
+          myPhone = p.data().phone || "";
+          document.getElementById("who").textContent = "你好，" + myName;
+          if (currentGame) renderGame(currentGame);
+        }
+      } catch (_) {}
+    });
 
     const popup = document.getElementById("popup");
     const popTitle = document.getElementById("popTitle");
     const popMsg = document.getElementById("popMsg");
     const popDetails = document.getElementById("popDetails");
 
-    document.getElementById("btnConfirm").onclick = () => {
-      popTitle.textContent = "See you soon!";
-      popMsg.textContent = "你已確認參加今次 Poker 牌局，到時見！";
-      popDetails.innerHTML = rowsHtml;
-      popDetails.style.display = "";
-      popup.classList.add("on");
+    document.getElementById("btnConfirm").onclick = async () => {
+      const btn = document.getElementById("btnConfirm");
+      btn.disabled = true;
+      btn.textContent = "報名緊…";
+      try {
+        const res = await fetch(API + "/game/join", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: myName || "Player", phone: myPhone }),
+        });
+        const data = await res.json();
+        if (data && data.game) {
+          const html = renderGame(data.game);
+          popDetails.innerHTML = html;
+          popDetails.style.display = "";
+        }
+        if (res.status === 409) {
+          popTitle.textContent = "已滿座";
+          popMsg.textContent = "今次牌局已經滿 10 人喇，下次再約！";
+          popDetails.style.display = "none";
+        } else {
+          popTitle.textContent = "See you soon!";
+          popMsg.textContent = "你已確認參加今次 Poker 牌局，到時見！";
+        }
+        popup.classList.add("on");
+      } catch (_) {
+        btn.disabled = false;
+        btn.textContent = "確認參加";
+      }
     };
 
     document.getElementById("btnCancel").onclick = () => {
@@ -117,20 +176,6 @@
     document.getElementById("btnOk").onclick = () => {
       location.replace("/poker.html");
     };
-  </script>
-
-  <script type="module">
-    import { auth, db } from "./firebase-init.js";
-    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-    onAuthStateChanged(auth, async u => {
-      if (!u) return;
-      try {
-        const p = await getDoc(doc(db, "profiles", u.uid));
-        if (p.exists()) document.getElementById("who").textContent = "你好，" + (p.data().name || "");
-      } catch (_) {}
-    });
   </script>
   <script type="module" src="/guard.js"></script>
 </body>
