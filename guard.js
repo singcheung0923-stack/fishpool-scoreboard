@@ -33,7 +33,7 @@ onAuthStateChanged(auth, async user => {
     document.documentElement.style.visibility = "";   // reveal
     addLogout();
   } else {
-    location.replace(LOGIN);
+    location.replace(LOGIN + "?next=" + encodeURIComponent(location.pathname + location.search));
   }
 });
 

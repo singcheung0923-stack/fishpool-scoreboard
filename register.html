@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<script>document.documentElement.style.visibility="hidden"</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>義達魚池 · 牌局報名</title>
+<meta name="theme-color" content="#070708">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070708'/%3E%3Ctext x='50' y='74' font-size='64' text-anchor='middle' fill='%23e4c268'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;display:grid;place-items:center;padding:24px 18px;
+    background:radial-gradient(1200px 600px at 50% -10%,#15150c 0%,#070708 60%);
+    color:#ececee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif}
+  .card{width:100%;max-width:420px;background:#141417;border:1px solid #26262b;border-radius:18px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  .crest{text-align:center;font-size:34px;margin-bottom:4px}
+  h1{text-align:center;font-size:22px;margin:0 0 4px}
+  .who{text-align:center;color:#e4c268;font-size:13.5px;min-height:20px;margin-bottom:18px}
+  .q{text-align:center;font-size:16px;font-weight:700;margin:0 0 16px;color:#fff}
+  .details{background:#0e0e11;border:1px solid #26262b;border-radius:12px;padding:14px 16px;margin-bottom:20px;font-size:13.5px;line-height:1.8}
+  .details .row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #1d1d22;padding:4px 0}
+  .details .row:last-child{border-bottom:none}
+  .details .k{color:#8a8a92}
+  .details .v{color:#ececee;font-weight:600;text-align:right}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{padding:13px 14px;border:none;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;transition:opacity .12s}
+  .btn:hover{opacity:.9}
+  .btn.confirm{background:#e4c268;color:#1a1400}
+  .btn.cancel{background:transparent;border:1px solid #30303a;color:#cfcfd6}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;padding:20px;z-index:100000}
+  .modal-bg.on{display:grid}
+  .modal{width:100%;max-width:380px;background:#141417;border:1px solid #30303a;border-radius:16px;padding:24px 22px;box-shadow:0 24px 70px rgba(0,0,0,.7);text-align:center}
+  .modal h2{margin:0 0 10px;font-size:20px;color:#e4c268}
+  .modal p{margin:0 0 16px;font-size:14px;line-height:1.65;color:#d6d6dc}
+  .modal .details{text-align:left;margin-bottom:18px}
+  .modal .btn{width:100%;background:#e4c268;color:#1a1400}
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="crest">♠️</div>
+    <h1 id="gTitle">義達 Poker 牌局</h1>
+    <div class="who" id="who"></div>
+    <div class="q">你會唔會參加今次 Poker 牌局？</div>
+
+    <div class="details" id="gameDetails"></div>
+
+    <div class="actions">
+      <button class="btn cancel" id="btnCancel">取消 / 唔參加</button>
+      <button class="btn confirm" id="btnConfirm">確認參加</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="popup">
+    <div class="modal">
+      <h2 id="popTitle"></h2>
+      <p id="popMsg"></p>
+      <div class="details" id="popDetails" style="display:none"></div>
+      <button class="btn" id="btnOk">OK</button>
+    </div>
+  </div>
+
+  <script>
+    // Placeholder game data — ready to be connected to Grok's Google Sheet or Firestore
+    const UPCOMING_GAME = {
+      title: "義達 Poker 牌局",
+      date: "待定（Grok 更新）",
+      time: "20:00",
+      location: "義達魚池",
+      buyin: "待定",
+      notes: ""
+    };
+
+    const rowsHtml = [
+      ["牌局", UPCOMING_GAME.title],
+      ["日期", UPCOMING_GAME.date],
+      ["時間", UPCOMING_GAME.time],
+      ["地點", UPCOMING_GAME.location],
+      ["Buy-in", UPCOMING_GAME.buyin],
+      ...(UPCOMING_GAME.notes ? [["備註", UPCOMING_GAME.notes]] : [])
+    ].map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
+
+    document.getElementById("gTitle").textContent = UPCOMING_GAME.title;
+    document.getElementById("gameDetails").innerHTML = rowsHtml;
+
+    const popup = document.getElementById("popup");
+    const popTitle = document.getElementById("popTitle");
+    const popMsg = document.getElementById("popMsg");
+    const popDetails = document.getElementById("popDetails");
+
+    document.getElementById("btnConfirm").onclick = () => {
+      popTitle.textContent = "See you soon!";
+      popMsg.textContent = "你已確認參加今次 Poker 牌局，到時見！";
+      popDetails.innerHTML = rowsHtml;
+      popDetails.style.display = "";
+      popup.classList.add("on");
+    };
+
+    document.getElementById("btnCancel").onclick = () => {
+      popTitle.textContent = "收到！";
+      popMsg.textContent = "明白，今次唔參加。期待下次牌局見！";
+      popDetails.style.display = "none";
+      popup.classList.add("on");
+    };
+
+    document.getElementById("btnOk").onclick = () => {
+      location.replace("/poker.html");
+    };
+  </script>
+
+  <script type="module">
+    import { auth, db } from "./firebase-init.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    onAuthStateChanged(auth, async u => {
+      if (!u) return;
+      try {
+        const p = await getDoc(doc(db, "profiles", u.uid));
+        if (p.exists()) document.getElementById("who").textContent = "你好，" + (p.data().name || "");
+      } catch (_) {}
+    });
+  </script>
+  <script type="module" src="/guard.js"></script>
+</body>
+</html>

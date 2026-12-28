@@ -94,6 +94,8 @@
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const HOME = "/home.html";
+    const nextParam = new URLSearchParams(location.search).get("next");
+    const DEST = (nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")) ? nextParam : HOME;
     const RESET_API = "https://fishpool-reset.singcheung0923.workers.dev";
     const $ = id => document.getElementById(id);
     const nameKey = s => s.trim().toLowerCase().replace(/\s+/g, " ");
@@ -105,8 +107,8 @@
     let CURRENT = "";        // current normalized phone
     let creating = false;    // true while we create an account (suppress auto-redirect until writes done)
 
-    // already signed in (returning session) -> straight to hub
-    onAuthStateChanged(auth, u => { if (u && !creating) location.replace(HOME); });
+    // already signed in (returning session) -> straight to destination
+    onAuthStateChanged(auth, u => { if (u && !creating) location.replace(DEST); });
 
     // ---- step 1: phone -> decide setup vs login ----
     async function continuePhone(){
@@ -208,7 +210,7 @@
         batch.set(doc(db, "names", key), { phone: CURRENT, name });
         batch.set(doc(db, "members", CURRENT), { setup: true, name, uid, emailVerified: true });
         await batch.commit();
-        location.replace(HOME);
+        location.replace(DEST);
       } catch(e){
         creating = false;
         $("btnCreate").disabled = false;
@@ -228,7 +230,7 @@
       const pw = $("pwL").value;
       if (!pw) return setMsg("msgL","請輸入密碼","err");
       $("btnLogin").disabled = true; setMsg("msgL","登入中…");
-      try { await signInWithEmailAndPassword(auth, phoneToEmail(CURRENT), pw); location.replace(HOME); }
+      try { await signInWithEmailAndPassword(auth, phoneToEmail(CURRENT), pw); location.replace(DEST); }
       catch(e){
         $("btnLogin").disabled = false;
         const c = e.code || "";
