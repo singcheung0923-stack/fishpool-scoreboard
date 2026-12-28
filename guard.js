@@ -54,7 +54,7 @@ function addLogout(){
       const el = document.createElement(tag);
       el.id = id; el.textContent = txt; el.title = title;
       el.style.cssText = "display:flex;align-items:center;justify-content:center;width:46px;min-height:30px;"
-        + "padding:5px 2px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);"
+        + "padding:5px 2px;border-radius:3px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);"
         + "color:#c9c9d0;font:800 10px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:.3px;"
         + "text-decoration:none;cursor:pointer";
       return el;

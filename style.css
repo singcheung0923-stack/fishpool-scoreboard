@@ -42,8 +42,9 @@ button{font:inherit;cursor:pointer}
 .cat-toggle a.active{background:#fff;color:#111;border-color:#fff}
 .rail-sep{width:30px;height:1px;background:var(--ring);margin:2px 0 6px}
 @media(max-width:620px){.cat-toggle a{width:46px}}
+.brandmark{display:none!important}
 .rail-nav{display:flex;flex-direction:column;gap:6px;flex:1}
-.rail-nav :is(a,button){width:54px;min-height:44px;border-radius:12px;border:1px solid transparent;background:transparent;
+.rail-nav :is(a,button){width:54px;min-height:44px;border-radius:3px;border:1px solid transparent;background:transparent;
   color:var(--ink-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 2px;text-decoration:none}
 .rail-nav :is(a,button) svg{width:19px;height:19px}
 .rail-nav .rl{font-size:9px;font-weight:800;letter-spacing:.2px;line-height:1;white-space:nowrap}
