@@ -95,7 +95,10 @@
       document.getElementById("gameDetails").innerHTML = html;
 
       const btnConfirm = document.getElementById("btnConfirm");
-      if (myName && g.players && g.players.includes(myName)) {
+      const joined = myName && g.players && g.players.some(p =>
+        p === myName || (myPhone && p.endsWith("@" + myPhone)) || p.startsWith(myName + " @")
+      );
+      if (joined) {
         btnConfirm.textContent = "已報名 ✓";
       } else if (g.players && g.players.length >= (g.maxPlayers || 10)) {
         btnConfirm.textContent = "已滿座 (10/10)";
