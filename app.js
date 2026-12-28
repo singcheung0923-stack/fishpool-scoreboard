@@ -184,7 +184,7 @@ function renderLeaderboard(){
           ${p.name===mine?'<span class="chip">你</span>':''}</div>
         <div class="lb-meta">${p.games} 場 · 勝率 ${pct(p.winrate)}</div>
       </div>
-      <div style="text-align:right"></div>
+      <div style="text-align:right"><div class="lb-score ${p.score<0?'neg':'pos'}">${fmt(p.score)}</div></div>
     </div>`;
     }
     const w=Math.max(4, Math.abs(p.score)/max*100);
