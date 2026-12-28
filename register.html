@@ -50,8 +50,9 @@
     <div class="details" id="gameDetails">載入緊牌局資料…</div>
 
     <div class="actions">
-      <button class="btn cancel" id="btnCancel">取消 / 唔參加</button>
-      <button class="btn confirm" id="btnConfirm">確認參加</button>
+      <button class="btn cancel" id="btnCancel">取消</button>
+      <button class="btn confirm" id="btnConfirm">報名</button>
+      <button class="btn confirm" id="btnAlready" style="display:none;grid-column:1/-1">👌🏼已報名，返回主頁</button>
     </div>
   </div>
 
@@ -93,17 +94,27 @@
 
       document.getElementById("gameDetails").innerHTML = html;
 
+      const btnCancel = document.getElementById("btnCancel");
       const btnConfirm = document.getElementById("btnConfirm");
+      const btnAlready = document.getElementById("btnAlready");
       const joined = myName && g.players && g.players.some(p =>
         p === myName || (myPhone && p.endsWith("@" + myPhone)) || p.startsWith(myName + " @")
       );
       if (joined) {
-        btnConfirm.textContent = "已報名 ✓";
+        btnCancel.style.display = "none";
+        btnConfirm.style.display = "none";
+        btnAlready.style.display = "";
       } else if (g.players && g.players.length >= (g.maxPlayers || 10)) {
+        btnAlready.style.display = "none";
+        btnCancel.style.display = "";
+        btnConfirm.style.display = "";
         btnConfirm.textContent = "已滿座 (10/10)";
         btnConfirm.disabled = true;
       } else {
-        btnConfirm.textContent = "確認參加";
+        btnAlready.style.display = "none";
+        btnCancel.style.display = "";
+        btnConfirm.style.display = "";
+        btnConfirm.textContent = "報名";
         btnConfirm.disabled = false;
       }
       return html;
@@ -173,6 +184,10 @@
       popMsg.textContent = "明白，今次唔參加。期待下次牌局見！";
       popDetails.style.display = "none";
       popup.classList.add("on");
+    };
+
+    document.getElementById("btnAlready").onclick = () => {
+      location.replace("/home.html");
     };
 
     document.getElementById("btnOk").onclick = () => {
