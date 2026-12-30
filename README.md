@@ -5,7 +5,7 @@
 唔使重新部署。
 
 - Sheet: `TWMJ蔣氏眼鏡 X 生利海味麻將盃排行榜`
-  (id `1D58M4a7LDiq9Gicqm_WrMaxHfNr-SaLMMfVWHXJ5pO0`)
+  (id `1HqcSLLN5Rfn0jE0f1VC8suqkPufz3N9ZgkM4r8UYzKk`)
 - 個 sheet 已設為「知道連結即可檢視」,所以網頁讀得到(已測試 OK)。
 
 ---
