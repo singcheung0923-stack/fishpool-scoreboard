@@ -11,14 +11,22 @@ let resolved = false;
 onAuthStateChanged(auth, async user => {
   resolved = true;
   if (user) {
-    let isAdmin = false;
+    let isAdmin = false, verified = false;
     try {
       const p = await getDoc(doc(db, "profiles", user.uid));
       if (p.exists()) {
         const d = p.data();
         isAdmin = d.isAdmin === true || (d.name || "").trim().toLowerCase() === "sing";
+        verified = d.emailVerified === true;
       }
     } catch (_) {}
+
+    // members-only pages require a verified email (fail closed on any doubt)
+    if (!verified) {
+      try { await signOut(auth); } catch (_) {}
+      location.replace(LOGIN);
+      return;
+    }
 
     const path = location.pathname;
     if ((path.endsWith("mtt-poster.html") || path.endsWith("mtt-timer.html")) && !isAdmin) {

@@ -80,9 +80,19 @@
     <div class="hint">唔記得密碼?<a href="#" id="lnkForgot">寄重設連結去我登記嘅電郵</a></div>
   </div>
 
+  <!-- ===== step 3 : email verification pending ===== -->
+  <div class="box hidden" id="verifyPanel">
+    <h1 class="brand">📧 差最後一步</h1>
+    <div class="sub">確認你嘅電郵</div>
+    <div class="msg" id="verInfo" style="text-align:left"></div>
+    <button class="btn" id="btnResend">重寄驗證信</button>
+    <button class="btn ghost" id="btnVerBack">← 返去登入</button>
+    <div class="msg" id="msgV"></div>
+  </div>
+
   <script type="module">
     import { auth, db, normPhone, phoneToEmail } from "./firebase-init.js";
-    import { createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged }
+    import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { doc, getDoc, writeBatch }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -96,13 +106,52 @@
     // password rule: more than 6 chars, with English letters AND numbers
     const pwOK = pw => pw.length > 6 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
     const setMsg = (el, t, cls) => { const m = $(el); m.textContent = t || ""; m.className = "msg " + (cls || ""); };
-    const show = panel => ["phonePanel","setupPanel","loginPanel"].forEach(id => $(id).classList.toggle("hidden", id !== panel));
+    const show = panel => ["phonePanel","setupPanel","loginPanel","verifyPanel"].forEach(id => $(id).classList.toggle("hidden", id !== panel));
 
     let CURRENT = "";        // current normalized phone
     let creating = false;    // true while we create an account (suppress auto-redirect until writes done)
+    let PENDING_EMAIL = "";  // email we're waiting on the member to verify
 
-    // already signed in (returning session) -> straight to destination
-    onAuthStateChanged(auth, u => { if (u && !creating) location.replace(DEST); });
+    // ask the backend to email a verification link
+    async function sendVerify(phone){
+      try {
+        await fetch(RESET_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify-send", phone }),
+        });
+      } catch(_){}
+    }
+
+    // show the "check your email" screen
+    function showVerify(email){
+      if (email) PENDING_EMAIL = email;
+      const safe = PENDING_EMAIL.replace(/[<>&]/g, "");
+      $("verInfo").innerHTML = safe
+        ? `驗證信已寄去 <b>${safe}</b>。<br>請去你嘅電郵（連埋垃圾郵件匣）撳入面條連結，撳完返嚟用電話 + 密碼登入就入到場。`
+        : `驗證信已寄出。請去你嘅電郵（連埋垃圾郵件匣）撳入面條連結，撳完返嚟用電話 + 密碼登入就入到場。`;
+      setMsg("msgV", "");
+      show("verifyPanel");
+    }
+
+    // route a signed-in user: verified -> destination; not yet -> sign out + verify screen
+    async function gateVerified(user){
+      try {
+        const p = await getDoc(doc(db, "profiles", user.uid));
+        const data = p.exists() ? p.data() : null;
+        if (data && data.emailVerified === true) { location.replace(DEST); return; }
+        if (data && data.phone) CURRENT = data.phone;
+        await signOut(auth);
+        showVerify((data && data.email) || "");
+        setMsg("msgV", "你個電郵仲未確認。去電郵撳連結完成登記，或撳下面重寄。", "err");
+      } catch(e){
+        try { await signOut(auth); } catch(_){}
+        show("phonePanel"); setMsg("msg", "系統未就緒，請再試（" + (e.code || e.message || "") + "）", "err");
+      }
+    }
+
+    // already signed in (returning session) -> check verification, then destination
+    onAuthStateChanged(auth, u => { if (u && !creating) gateVerified(u); });
 
     // ---- step 1: phone -> decide setup vs login ----
     async function continuePhone(){
@@ -154,11 +203,15 @@
         const uid = cred.user.uid;
         // 4) write profile + reserve name + mark member set-up (atomic)
         const batch = writeBatch(db);
-        batch.set(doc(db, "profiles", uid), { phone: CURRENT, name, email, ts: Date.now() });
+        batch.set(doc(db, "profiles", uid), { phone: CURRENT, name, email, ts: Date.now(), emailVerified: false });
         batch.set(doc(db, "names", key), { phone: CURRENT, name });
         batch.set(doc(db, "members", CURRENT), { setup: true, name, uid });
         await batch.commit();
-        location.replace(DEST);
+        // require email verification before first entry: send the link, sign out, wait for the click
+        await sendVerify(CURRENT);
+        await signOut(auth);
+        creating = false;
+        showVerify(email);
       } catch(e){
         creating = false;
         $("btnCreate").disabled = false;
@@ -178,7 +231,10 @@
       const pw = $("pwL").value;
       if (!pw) return setMsg("msgL","請輸入密碼","err");
       $("btnLogin").disabled = true; setMsg("msgL","登入中…");
-      try { await signInWithEmailAndPassword(auth, phoneToEmail(CURRENT), pw); location.replace(DEST); }
+      try {
+        await signInWithEmailAndPassword(auth, phoneToEmail(CURRENT), pw);
+        // onAuthStateChanged -> gateVerified() routes to DEST (verified) or the verify panel
+      }
       catch(e){
         $("btnLogin").disabled = false;
         const c = e.code || "";
@@ -212,6 +268,14 @@
     $("lnkForgot").onclick = forgotPw;
     $("btnBack1").onclick = () => { show("phonePanel"); setMsg("msg",""); };
     $("btnBack2").onclick = () => { show("phonePanel"); setMsg("msg",""); };
+    $("btnResend").onclick = async () => {
+      if (!CURRENT) { setMsg("msgV","請返去重新輸入手機號碼","err"); return; }
+      $("btnResend").disabled = true; setMsg("msgV","重寄緊…");
+      await sendVerify(CURRENT);
+      setMsg("msgV","已再寄一封驗證信去你嘅電郵，請查收。","ok");
+      setTimeout(() => { $("btnResend").disabled = false; }, 8000);
+    };
+    $("btnVerBack").onclick = () => { show("phonePanel"); setMsg("msg",""); $("phone").focus(); };
     $("phone").addEventListener("keydown", e => { if (e.key === "Enter") continuePhone(); });
     $("pw2").addEventListener("keydown", e => { if (e.key === "Enter") createAccount(); });
     $("pwL").addEventListener("keydown", e => { if (e.key === "Enter") loginReturning(); });
